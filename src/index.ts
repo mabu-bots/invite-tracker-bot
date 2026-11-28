@@ -6,7 +6,7 @@
 // Server Members Intent（GuildMembers）が必要。あわせて
 // GuildInvites を有効にし、招待リンクの作成・削除を即時反映する。
 import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
-import { commandData, handleButton, handleCommand } from "./commands.js";
+import { commandData, handleButton, handleCommand, handlePanelButton } from "./commands.js";
 import { loadConfig } from "./config.js";
 import { logExecution } from "./execution-log.js";
 import { startPresenceCycle } from "./presence-cycle.js";
@@ -110,9 +110,16 @@ client.on(Events.GuildMemberRemove, async (member) => {
 // 実行ログの対象はスラッシュコマンドのみとし、ボタンは対象外
 // （参照元の Bot 群と同じ方針。パネルの操作は本人のみ ephemeral で完結する）
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isButton() || !interaction.customId.startsWith("invite:")) return;
+  if (!interaction.isButton()) return;
+  const isPersonalPanel = interaction.customId.startsWith("invite:");
+  const isPlacedPanel = interaction.customId.startsWith("invitepanel:");
+  if (!isPersonalPanel && !isPlacedPanel) return;
   try {
-    await handleButton(interaction, { store, tracker });
+    if (isPlacedPanel) {
+      await handlePanelButton(interaction, { store, tracker });
+    } else {
+      await handleButton(interaction, { store, tracker });
+    }
   } catch (err) {
     console.error("ボタン処理でエラーが発生しました:", err);
   }

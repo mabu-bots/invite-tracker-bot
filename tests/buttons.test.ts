@@ -2,7 +2,14 @@
 // パネルの出し分け（未作成 / 作成済み / 作り直し確認）が崩れないことを固定する
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildPanel, inviteButtonId, parseInviteButtonId } from "../src/commands.js";
+import {
+  buildPanel,
+  buildPlacedPanel,
+  inviteButtonId,
+  parseInviteButtonId,
+  parsePlacedPanelButtonId,
+  placedPanelButtonId,
+} from "../src/commands.js";
 import type { LinkRecord } from "../src/invites.js";
 
 const link: LinkRecord = {
@@ -57,4 +64,22 @@ test("buildPanel: 作り直し確認では確定とキャンセルの2ボタン�
     confirmingRegen: true,
   });
   assert.deepEqual(buttonIds(view), ["invite:regen-confirm:u1:c2", "invite:cancel:u1:c2"]);
+});
+
+test("設置パネル: ボタンは作成と確認・作り直しの2つで、customId が往復できる", () => {
+  const panel = buildPlacedPanel();
+  const ids = panel.components.flatMap((row) =>
+    row.components.map((b) => (b.toJSON() as { custom_id?: string }).custom_id ?? ""),
+  );
+  assert.deepEqual(ids, ["invitepanel:create", "invitepanel:open"]);
+  assert.deepEqual(parsePlacedPanelButtonId(placedPanelButtonId("create")), {
+    action: "create",
+  });
+  assert.deepEqual(parsePlacedPanelButtonId(placedPanelButtonId("open")), {
+    action: "open",
+  });
+  // 個人パネルの customId と混同しない
+  assert.equal(parsePlacedPanelButtonId("invite:create:u1:c2"), null);
+  assert.equal(parseInviteButtonId("invitepanel:create"), null);
+  assert.equal(parsePlacedPanelButtonId("invitepanel:unknown"), null);
 });

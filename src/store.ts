@@ -1,0 +1,214 @@
+// ==========================================
+// 💾 状態ストア（JSON ファイル）
+// ==========================================
+// 📝 招待リンクの対応表・参加記録・スナップショット・サーバー設定を
+// JSON ファイルに保持する。書き込みは一時ファイルへ書いてから
+// rename する原子的（atomic）な方式で、書き込み途中の終了で
+// ファイルが壊れないようにする。読み込みに失敗した場合は、元ファイルを
+// 退避してから空の状態で起動する（無言で上書きして全データを失わない）。
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import type {
+  GuildSettings,
+  InviteSnapshotEntry,
+  JoinRecord,
+  LinkRecord,
+} from "./invites.js";
+import { computeRanking, computeStats, type InviteStats, type RankingEntry } from "./invites.js";
+
+// ----- 🧩 状態の形 -----
+export interface State {
+  links: LinkRecord[];
+  joins: JoinRecord[];
+  // ギルド ID → 招待コード → スナップショット
+  snapshots: Record<string, Record<string, InviteSnapshotEntry>>;
+  // ギルド ID → 設定
+  settings: Record<string, GuildSettings>;
+}
+
+export function emptyState(): State {
+  return { links: [], joins: [], snapshots: {}, settings: {} };
+}
+
+// 🗑️ 参加記録の保持上限（超えたら退出済みの古いものから間引く）
+const JOINS_CAP = 5000;
+
+// ----- 🗄️ ストア本体 -----
+export class Store {
+  private state: State;
+  private readonly path: string;
+
+  constructor(path: string) {
+    this.path = path;
+    this.state = emptyState();
+    if (!existsSync(path)) return;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(path, "utf-8"));
+    } catch (err) {
+      // ⚠️ 壊れた状態ファイルで Bot を止めない。ただし元ファイルは退避し、
+      // エラーログを残す（このまま保存すると復旧不能になるため）
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`状態ファイルの読み込みに失敗しました (${path}): ${message}`);
+      this.keepCorruptFileAside(message);
+      return;
+    }
+
+    if (isState(parsed)) {
+      this.state = parsed;
+    } else {
+      // ⚠️ 形が不正なファイルも破損として扱う（無言で捨てない）
+      this.keepCorruptFileAside("状態ファイルの形式が不正です");
+    }
+  }
+
+  // 🛟 破損した状態ファイルを別名へ退避する。退避自体が失敗しても
+  // ログだけ残して起動は続行する
+  private keepCorruptFileAside(reason: string): void {
+    try {
+      const backupPath = `${this.path}.corrupt-${Date.now()}`;
+      renameSync(this.path, backupPath);
+      console.error(`破損した状態ファイルを退避しました: ${this.path} -> ${backupPath} (${reason})`);
+    } catch (backupErr) {
+      const message = backupErr instanceof Error ? backupErr.message : String(backupErr);
+      console.error(`破損した状態ファイルの退避に失敗しました (${this.path}): ${message}`);
+    }
+  }
+
+  get data(): State {
+    return this.state;
+  }
+
+  // ✍️ 現在の状態を保存する（間引き → 一時ファイル → rename）
+  save(): void {
+    this.trimJoins();
+    mkdirSync(dirname(this.path), { recursive: true });
+    const tmpPath = `${this.path}.tmp`;
+    writeFileSync(tmpPath, JSON.stringify(this.state, null, 2), "utf-8");
+    renameSync(tmpPath, this.path);
+  }
+
+  // 🗑️ 参加記録が上限を超えたら、退出済みの古い記録から間引く
+  private trimJoins(): void {
+    if (this.state.joins.length <= JOINS_CAP) return;
+    const overflow = this.state.joins.length - JOINS_CAP;
+    const droppable = [...this.state.joins]
+      .filter((j) => j.leftAt !== null)
+      .sort((a, b) => a.joinedAt - b.joinedAt)
+      .slice(0, overflow)
+      .map((j) => j.id);
+    const dropIds = new Set(
+      droppable.length >= overflow
+        ? droppable
+        : [
+            ...droppable,
+            ...[...this.state.joins]
+              .sort((a, b) => a.joinedAt - b.joinedAt)
+              .slice(0, overflow - droppable.length)
+              .map((j) => j.id),
+          ],
+    );
+    this.state.joins = this.state.joins.filter((j) => !dropIds.has(j.id));
+  }
+
+  // ----- 🎫 招待リンク対応表の操作 -----
+
+  // 📌 そのメンバーがそのサーバーで生成したリンク（1人1件まで）
+  linkForOwner(guildId: string, ownerId: string): LinkRecord | undefined {
+    return this.state.links.find((l) => l.guildId === guildId && l.ownerId === ownerId);
+  }
+
+  linkByCode(code: string): LinkRecord | undefined {
+    return this.state.links.find((l) => l.code === code);
+  }
+
+  linksForGuild(guildId: string): LinkRecord[] {
+    return this.state.links.filter((l) => l.guildId === guildId);
+  }
+
+  addLink(link: LinkRecord): void {
+    this.state.links = this.state.links.filter((l) => l.code !== link.code);
+    this.state.links.push(link);
+    this.save();
+  }
+
+  removeLink(code: string): void {
+    const before = this.state.links.length;
+    this.state.links = this.state.links.filter((l) => l.code !== code);
+    if (this.state.links.length !== before) this.save();
+  }
+
+  // ----- 📥 参加記録の操作 -----
+
+  recordJoin(join: JoinRecord): void {
+    this.state.joins.push(join);
+    this.save();
+  }
+
+  // 📌 退出したメンバーの、まだ開いている参加記録を閉じる。
+  // 閉じた記録を返す（通知で「誰の招待で来たか」を出すため）
+  markLeft(guildId: string, memberId: string, at: number): JoinRecord | null {
+    const open = this.state.joins
+      .filter((j) => j.guildId === guildId && j.memberId === memberId && j.leftAt === null)
+      .sort((a, b) => b.joinedAt - a.joinedAt)[0];
+    if (!open) return null;
+    open.leftAt = at;
+    this.save();
+    return open;
+  }
+
+  joinsForGuild(guildId: string): JoinRecord[] {
+    return this.state.joins.filter((j) => j.guildId === guildId);
+  }
+
+  recentJoins(guildId: string, limit = 10): JoinRecord[] {
+    return this.joinsForGuild(guildId)
+      .sort((a, b) => b.joinedAt - a.joinedAt)
+      .slice(0, limit);
+  }
+
+  statsFor(guildId: string, userId: string): InviteStats {
+    return computeStats(this.state.joins, guildId, userId);
+  }
+
+  rankingFor(guildId: string, limit = 10): RankingEntry[] {
+    return computeRanking(this.state.joins, guildId, limit);
+  }
+
+  // ----- 📸 スナップショットの操作 -----
+
+  snapshotFor(guildId: string): Map<string, InviteSnapshotEntry> {
+    return new Map(Object.entries(this.state.snapshots[guildId] ?? {}));
+  }
+
+  setSnapshot(guildId: string, snapshot: ReadonlyMap<string, InviteSnapshotEntry>): void {
+    this.state.snapshots[guildId] = Object.fromEntries(snapshot);
+    this.save();
+  }
+
+  // ----- 🏠 サーバー設定の操作 -----
+
+  settingsFor(guildId: string): GuildSettings {
+    return this.state.settings[guildId] ?? { logChannelId: null };
+  }
+
+  setLogChannel(guildId: string, channelId: string | null): void {
+    this.state.settings[guildId] = { ...this.settingsFor(guildId), logChannelId: channelId };
+    this.save();
+  }
+}
+
+// 📌 読み込んだ JSON が状態の形をしているかの大まかな検証
+function isState(value: unknown): value is State {
+  if (value === null || typeof value !== "object") return false;
+  const v = value as Partial<State>;
+  return (
+    Array.isArray(v.links) &&
+    Array.isArray(v.joins) &&
+    v.snapshots !== null &&
+    typeof v.snapshots === "object" &&
+    v.settings !== null &&
+    typeof v.settings === "object"
+  );
+}

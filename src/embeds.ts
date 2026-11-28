@@ -17,6 +17,38 @@ export function inviteUrl(code: string): string {
   return `https://discord.gg/${code}`;
 }
 
+// 🔗 招待リンク作成の通知。誰が・どのリンクを・どこ宛てに作ったか
+export function inviteCreatedEmbed(args: {
+  userId: string;
+  // /invite create で Bot が代行生成したリンクなら true
+  viaBot: boolean;
+  code: string;
+  channelId: string | null;
+  at: number;
+}): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle("🔗 招待リンクが作成されました")
+    .addFields(
+      {
+        name: "作成者",
+        value: args.viaBot ? `<@${args.userId}>（/invite create で生成）` : `<@${args.userId}>`,
+        inline: true,
+      },
+      {
+        name: "招待リンク",
+        value: `[${args.code}](${inviteUrl(args.code)})`,
+        inline: true,
+      },
+      {
+        name: "招待先",
+        value: args.channelId ? `<#${args.channelId}>` : "不明",
+        inline: true,
+      },
+    )
+    .setTimestamp(new Date(args.at));
+}
+
 // 📥 参加通知。誰が・誰の招待で・どのリンクから来たかを知らせる
 export function joinEmbed(args: {
   memberId: string;

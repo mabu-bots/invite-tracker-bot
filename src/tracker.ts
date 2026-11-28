@@ -14,9 +14,10 @@ import type {
   Invite,
   PartialGuildMember,
 } from "discord.js";
-import { joinEmbed, leaveEmbed } from "./embeds.js";
+import { inviteCreatedEmbed, joinEmbed, leaveEmbed } from "./embeds.js";
 import {
   findUsedInvite,
+  inviteCreatedNotice,
   resolveInviterId,
   type InviteSnapshotEntry,
   type JoinRecord,
@@ -125,12 +126,28 @@ export class InviteTracker {
     );
   }
 
-  // 🆕 招待リンクが作られたらスナップショットへ足す
-  handleInviteCreate(invite: Invite): void {
+  // 🆕 招待リンクが作られたらスナップショットへ足し、通知する。
+  // Bot 自身が作ったリンク（/invite create の代行生成）はコマンド側が
+  // 持ち主つきで通知するため、ここでは通知しない（二重通知の防止）
+  async handleInviteCreate(invite: Invite): Promise<void> {
     if (!invite.guild) return;
     const snapshot = this.store.snapshotFor(invite.guild.id);
-    snapshot.set(invite.code, entryFromInvite(invite));
+    const entry = entryFromInvite(invite);
+    snapshot.set(invite.code, entry);
     this.store.setSnapshot(invite.guild.id, snapshot);
+
+    const notice = inviteCreatedNotice(entry, this.client.user?.id ?? null);
+    if (!notice) return;
+    await this.notify(
+      invite.guild.id,
+      inviteCreatedEmbed({
+        userId: notice.creatorId,
+        viaBot: false,
+        code: invite.code,
+        channelId: entry.channelId,
+        at: Date.now(),
+      }),
+    );
   }
 
   // 🗑️ 招待リンクが消されたらスナップショットと対応表から落とす
@@ -142,9 +159,25 @@ export class InviteTracker {
     this.store.removeLink(invite.code);
   }
 
-  // 🎫 コマンドで新しいリンクを作ったときにスナップショットへ足す
-  registerCreatedInvite(invite: Invite): void {
-    this.handleInviteCreate(invite);
+  // 🎫 コマンドで新しいリンクを作ったときにスナップショットへ足し、
+  // 持ち主つきで作成を通知する（Gateway の inviteCreate イベント側は
+  // Bot 作成分を通知しないため、通知はここが担う）
+  async registerCreatedInvite(invite: Invite, ownerId: string): Promise<void> {
+    if (!invite.guild) return;
+    const snapshot = this.store.snapshotFor(invite.guild.id);
+    const entry = entryFromInvite(invite);
+    snapshot.set(invite.code, entry);
+    this.store.setSnapshot(invite.guild.id, snapshot);
+    await this.notify(
+      invite.guild.id,
+      inviteCreatedEmbed({
+        userId: ownerId,
+        viaBot: true,
+        code: invite.code,
+        channelId: entry.channelId,
+        at: Date.now(),
+      }),
+    );
   }
 
   // 🔔 設定された通知先チャンネルへ Embed を送る（未設定なら何もしない）

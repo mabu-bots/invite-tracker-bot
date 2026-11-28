@@ -163,7 +163,7 @@ async function handleCreate(
     channelId: target.id,
     createdAt: Date.now(),
   });
-  deps.tracker.registerCreatedInvite(invite);
+  await deps.tracker.registerCreatedInvite(invite, interaction.user.id);
   await interaction.editReply(
     `専用招待リンクを生成しました（無期限・回数無制限）:\n${inviteUrl(invite.code)}\n` +
       "このリンクから参加した人は、あなたの招待として記録されます。",

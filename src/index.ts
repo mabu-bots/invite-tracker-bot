@@ -79,8 +79,12 @@ client.on(Events.GuildCreate, async (guild) => {
 });
 
 // ----- 🔗 招待リンクの作成・削除を即時反映 -----
-client.on(Events.InviteCreate, (invite) => {
-  tracker.handleInviteCreate(invite);
+client.on(Events.InviteCreate, async (invite) => {
+  try {
+    await tracker.handleInviteCreate(invite);
+  } catch (err) {
+    console.error("招待リンク作成の処理でエラーが発生しました:", err);
+  }
 });
 client.on(Events.InviteDelete, (invite) => {
   tracker.handleInviteDelete(invite);

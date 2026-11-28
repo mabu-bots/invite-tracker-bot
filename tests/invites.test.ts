@@ -7,6 +7,7 @@ import {
   computeRanking,
   computeStats,
   findUsedInvite,
+  inviteCreatedNotice,
   resolveInviterId,
   type InviteSnapshotEntry,
   type JoinRecord,
@@ -72,6 +73,16 @@ test("resolveInviterId: 対応表にあるリンクは持ち主が招待者", ()
 test("resolveInviterId: 対応表に無いリンクは Discord 上の作成者", () => {
   assert.equal(resolveInviterId(entry("xyz", 5, "user9"), []), "user9");
   assert.equal(resolveInviterId(entry("xyz", 5, null), []), null);
+});
+
+test("inviteCreatedNotice: メンバー作成は通知対象、Bot 作成は対象外", () => {
+  assert.deepEqual(inviteCreatedNotice(entry("aaa", 0, "user1"), "bot"), {
+    creatorId: "user1",
+  });
+  // Bot が /invite create で代行生成したリンクはコマンド側が通知する
+  assert.equal(inviteCreatedNotice(entry("aaa", 0, "bot"), "bot"), null);
+  // 作成者不明なら通知しない
+  assert.equal(inviteCreatedNotice(entry("aaa", 0, null), "bot"), null);
 });
 
 test("computeStats: 累計・在籍中・退出を分けて数える", () => {

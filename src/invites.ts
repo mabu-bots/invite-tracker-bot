@@ -85,6 +85,19 @@ export function resolveInviterId(
   return entry.inviterId;
 }
 
+// 📌 招待リンクが作成されたときの通知内容を決める。メンバーが
+// 自分で作ったリンクは作成者を通知する。Bot 自身が作ったリンクは
+// /invite create の処理側が持ち主つきで通知するため、ここでは
+// 対象外（null）にして二重通知を防ぐ。作成者が不明なら通知しない
+export function inviteCreatedNotice(
+  entry: InviteSnapshotEntry,
+  botUserId: string | null,
+): { creatorId: string } | null {
+  if (!entry.inviterId) return null;
+  if (botUserId && entry.inviterId === botUserId) return null;
+  return { creatorId: entry.inviterId };
+}
+
 // ----- 📊 集計 -----
 
 export interface InviteStats {

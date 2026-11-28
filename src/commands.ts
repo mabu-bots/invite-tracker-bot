@@ -2,16 +2,22 @@
 // ⌨️ スラッシュコマンド処理
 // ==========================================
 // 📝 /invite コマンド（create / stats / ranking / recent / log /
-// logoff）の定義と処理。リンク生成は Bot が招待を作り、対応表に
-// 「誰のリンクか」を記録することで、参加時に招待者を特定できる
-// ようにする。API 呼び出しを伴う処理は3秒制限を超えないよう
-// 冒頭で defer する。
+// logoff）の定義と処理。/invite create はボタン式のパネルを開き、
+// リンクの作成と作り直しはパネル上のボタンで行う。リンク生成は
+// Bot が招待を作り、対応表に「誰のリンクか」を記録することで、
+// 参加時に招待者を特定できるようにする。API 呼び出しを伴う処理は
+// 3秒制限を超えないよう冒頭で defer する。
 import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
   PermissionFlagsBits,
   SlashCommandBuilder,
+  type ButtonInteraction,
   type Channel,
   type ChatInputCommandInteraction,
+  type Guild,
   type NewsChannel,
   type StageChannel,
   type TextChannel,
@@ -20,6 +26,7 @@ import {
 import { inviteUrl, rankingEmbed, recentEmbed, statsEmbed } from "./embeds.js";
 import type { InviteTracker } from "./tracker.js";
 import type { Store } from "./store.js";
+import type { LinkRecord } from "./invites.js";
 
 // ----- 📐 コマンド定義 -----
 export const commandBuilders = [
@@ -29,7 +36,7 @@ export const commandBuilders = [
     .addSubcommand((sub) =>
       sub
         .setName("create")
-        .setDescription("自分の専用招待リンクを生成します（1人1件まで）")
+        .setDescription("自分の招待リンクパネルを開きます（作成・作り直しはボタンで行います）")
         .addChannelOption((opt) =>
           opt
             .setName("channel")
@@ -40,12 +47,6 @@ export const commandBuilders = [
               ChannelType.GuildVoice,
               ChannelType.GuildStageVoice,
             )
-            .setRequired(false),
-        )
-        .addBooleanOption((opt) =>
-          opt
-            .setName("regenerate")
-            .setDescription("既存のリンクを破棄して作り直す（省略時は既存リンクを表示）")
             .setRequired(false),
         ),
     )
@@ -66,7 +67,7 @@ export const commandBuilders = [
     .addSubcommand((sub) =>
       sub
         .setName("log")
-        .setDescription("参加・退出の通知先チャンネルを設定／確認します（サーバー管理権限が必要）")
+        .setDescription("参加・退出・リンク作成の通知先チャンネルを設定／確認します（サーバー管理権限が必要）")
         .addChannelOption((opt) =>
           opt
             .setName("channel")
@@ -76,7 +77,7 @@ export const commandBuilders = [
         ),
     )
     .addSubcommand((sub) =>
-      sub.setName("logoff").setDescription("参加・退出の通知を止めます（サーバー管理権限が必要）"),
+      sub.setName("logoff").setDescription("参加・退出・リンク作成の通知を止めます（サーバー管理権限が必要）"),
     ),
 ];
 
@@ -108,66 +109,209 @@ function canManageGuild(interaction: ChatInputCommandInteraction): boolean {
   return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
 }
 
-// ----- 🎫 create: 専用招待リンクの生成 -----
+// ----- 🔘 ボタンの customId（invite:<操作>:<所有者ID>:<招待先チャンネルID>） -----
+
+export type InviteButtonAction = "create" | "regen" | "regen-confirm" | "cancel";
+
+// 🔘 ボタンの customId を組み立てる
+export function inviteButtonId(
+  action: InviteButtonAction,
+  ownerId: string,
+  channelId: string,
+): string {
+  return `invite:${action}:${ownerId}:${channelId}`;
+}
+
+// 🔘 customId を解釈する。形式が違うものは null
+export function parseInviteButtonId(
+  customId: string,
+): { action: InviteButtonAction; ownerId: string; channelId: string } | null {
+  const parts = customId.split(":");
+  if (parts.length !== 4 || parts[0] !== "invite") return null;
+  const [, action, ownerId, channelId] = parts;
+  if (
+    action !== "create" &&
+    action !== "regen" &&
+    action !== "regen-confirm" &&
+    action !== "cancel"
+  ) {
+    return null;
+  }
+  if (!ownerId || !channelId) return null;
+  return { action, ownerId, channelId };
+}
+
+// 🖼️ パネルの表示を作る。リンクの有無と、作り直しの確認中かどうかで出し分ける
+export function buildPanel(args: {
+  link: LinkRecord | null;
+  ownerId: string;
+  channelId: string;
+  confirmingRegen?: boolean;
+}): { content: string; components: ActionRowBuilder<ButtonBuilder>[] } {
+  const { link, ownerId, channelId } = args;
+  if (args.confirmingRegen && link) {
+    return {
+      content:
+        "⚠️ リンクを作り直すと、今のリンクは使えなくなります。\n" +
+        `現在のリンク: ${inviteUrl(link.code)}\nよろしいですか？`,
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId(inviteButtonId("regen-confirm", ownerId, channelId))
+            .setLabel("作り直す")
+            .setStyle(ButtonStyle.Danger),
+          new ButtonBuilder()
+            .setCustomId(inviteButtonId("cancel", ownerId, channelId))
+            .setLabel("キャンセル")
+            .setStyle(ButtonStyle.Secondary),
+        ),
+      ],
+    };
+  }
+  if (link) {
+    return {
+      content:
+        "🔗 あなたの専用招待リンクはこちらです（無期限・回数無制限）:\n" +
+        `${inviteUrl(link.code)}\n招待先: <#${link.channelId}>`,
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId(inviteButtonId("regen", ownerId, channelId))
+            .setLabel("リンクを作り直す")
+            .setStyle(ButtonStyle.Secondary),
+        ),
+      ],
+    };
+  }
+  return {
+    content:
+      "🔗 あなた専用の招待リンクはまだありません。\n" +
+      `下のボタンで作成できます（招待先: <#${channelId}>）。\n` +
+      "リンクは無期限・回数無制限で、このリンクから参加した人はあなたの招待として記録されます。",
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId(inviteButtonId("create", ownerId, channelId))
+          .setLabel("招待リンクを作成する")
+          .setStyle(ButtonStyle.Primary),
+      ),
+    ],
+  };
+}
+
+// 🎫 指定チャンネル宛てにユーザーの専用リンクを作り、対応表へ記録する。
+// 作れない場合はユーザー向けの文言で Error を投げる
+async function createUserLink(
+  deps: CommandDeps,
+  guild: Guild,
+  owner: { id: string; tag: string },
+  channelId: string,
+): Promise<LinkRecord> {
+  // 📌 チャンネルは ID からギルドのチャンネルとして取り直す
+  const target =
+    guild.channels.cache.get(channelId) ??
+    (await guild.channels.fetch(channelId).catch(() => null));
+  if (!canCreateInvite(target)) {
+    throw new Error("そのチャンネルには招待リンクを作れません。テキストチャンネルを指定してください。");
+  }
+  const me = guild.members.me;
+  if (me && !target.permissionsFor(me)?.has(PermissionFlagsBits.CreateInstantInvite)) {
+    throw new Error("Bot に、そのチャンネルで招待リンクを作る権限がありません。");
+  }
+  const invite = await target.createInvite({
+    maxAge: 0,
+    maxUses: 0,
+    unique: true,
+    reason: `invite-tracker: ${owner.tag} の専用招待リンク`,
+  });
+  const link: LinkRecord = {
+    code: invite.code,
+    guildId: guild.id,
+    ownerId: owner.id,
+    channelId: target.id,
+    createdAt: Date.now(),
+  };
+  deps.store.addLink(link);
+  await deps.tracker.registerCreatedInvite(invite, owner.id);
+  return link;
+}
+
+// ----- 🎫 create: 自分の招待リンクパネルを開く -----
 async function handleCreate(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
 ): Promise<void> {
   const guild = interaction.guild;
   if (!guild) return;
-  await interaction.deferReply({ ephemeral: true });
+  // 📌 オプションのチャンネルは部分オブジェクトで返ることがあるため、ID だけを使う
+  const channelOption = interaction.options.getChannel("channel");
+  const channelId = channelOption?.id ?? interaction.channelId;
+  const link = deps.store.linkForOwner(guild.id, interaction.user.id) ?? null;
+  await interaction.reply({
+    ...buildPanel({ link, ownerId: interaction.user.id, channelId }),
+    ephemeral: true,
+  });
+}
 
-  const regenerate = interaction.options.getBoolean("regenerate") ?? false;
-  const existing = deps.store.linkForOwner(guild.id, interaction.user.id);
-  if (existing && !regenerate) {
-    await interaction.editReply(
-      `あなたの専用招待リンクはこちらです（無期限・回数無制限）:\n${inviteUrl(existing.code)}\n` +
-        "作り直したい場合は `regenerate` オプションを付けて実行してください。",
+// ----- 🔘 パネルのボタン処理 -----
+// パネルは開いた本人だけが操作できる。作り直しは「確認 → 確定」の
+// 2段階にし、旧リンクの破棄は確定時にだけ行う
+export async function handleButton(
+  interaction: ButtonInteraction,
+  deps: CommandDeps,
+): Promise<void> {
+  const parsed = parseInviteButtonId(interaction.customId);
+  if (!parsed || !interaction.guild) return;
+  if (interaction.user.id !== parsed.ownerId) {
+    await interaction.reply({
+      content: "このパネルはあなたのものではありません。/invite create で自分のパネルを開いてください。",
+      ephemeral: true,
+    });
+    return;
+  }
+  const guild = interaction.guild;
+  const ownerId = parsed.ownerId;
+
+  if (parsed.action === "regen" || parsed.action === "cancel") {
+    const link = deps.store.linkForOwner(guild.id, ownerId) ?? null;
+    await interaction.update(
+      buildPanel({
+        link,
+        ownerId,
+        channelId: parsed.channelId,
+        confirmingRegen: parsed.action === "regen",
+      }),
     );
     return;
   }
 
-  // 📌 オプションのチャンネルは部分オブジェクトで返ることがあるため、
-  // ID からギルドのチャンネルとして取り直す
-  const channelOption = interaction.options.getChannel("channel");
-  const targetId = channelOption?.id ?? interaction.channelId;
-  const target =
-    guild.channels.cache.get(targetId) ??
-    (await guild.channels.fetch(targetId).catch(() => null));
-  if (!canCreateInvite(target)) {
-    await interaction.editReply("そのチャンネルには招待リンクを作れません。テキストチャンネルを指定してください。");
-    return;
+  // create / regen-confirm は API 呼び出しを伴うため先に応答を保留する
+  await interaction.deferUpdate();
+  try {
+    if (parsed.action === "regen-confirm") {
+      const old = deps.store.linkForOwner(guild.id, ownerId);
+      if (old) {
+        await guild.invites.delete(old.code).catch(() => undefined);
+        deps.store.removeLink(old.code);
+      }
+    }
+    const link = await createUserLink(
+      deps,
+      guild,
+      { id: ownerId, tag: interaction.user.tag },
+      parsed.channelId,
+    );
+    await interaction.editReply(buildPanel({ link, ownerId, channelId: parsed.channelId }));
+  } catch (err) {
+    console.error("招待リンクのボタン処理でエラーが発生しました:", err);
+    await interaction.followUp({
+      content:
+        err instanceof Error
+          ? err.message
+          : "招待リンクを作成できませんでした。時間をおいてもう一度お試しください。",
+      ephemeral: true,
+    });
   }
-  const me = guild.members.me;
-  if (me && !target.permissionsFor(me)?.has(PermissionFlagsBits.CreateInstantInvite)) {
-    await interaction.editReply("Bot に、そのチャンネルで招待リンクを作る権限がありません。");
-    return;
-  }
-
-  // 🔁 作り直しの場合は古いリンクを先に破棄する
-  if (existing) {
-    await guild.invites.delete(existing.code).catch(() => undefined);
-    deps.store.removeLink(existing.code);
-  }
-
-  const invite = await target.createInvite({
-    maxAge: 0,
-    maxUses: 0,
-    unique: true,
-    reason: `invite-tracker: ${interaction.user.tag} の専用招待リンク`,
-  });
-  deps.store.addLink({
-    code: invite.code,
-    guildId: guild.id,
-    ownerId: interaction.user.id,
-    channelId: target.id,
-    createdAt: Date.now(),
-  });
-  await deps.tracker.registerCreatedInvite(invite, interaction.user.id);
-  await interaction.editReply(
-    `専用招待リンクを生成しました（無期限・回数無制限）:\n${inviteUrl(invite.code)}\n` +
-      "このリンクから参加した人は、あなたの招待として記録されます。",
-  );
 }
 
 // ----- 📊 stats: 招待実績の表示 -----
@@ -235,7 +379,7 @@ async function handleLog(
     await interaction.reply({
       content: current
         ? `現在の通知先は <#${current}> です。`
-        : "通知先は未設定です（参加・退出の通知は行われません）。`channel` オプションで設定できます。",
+        : "通知先は未設定です（参加・退出・リンク作成の通知は行われません）。`channel` オプションで設定できます。",
       ephemeral: true,
     });
     return;
@@ -249,7 +393,7 @@ async function handleLog(
   }
   deps.store.setLogChannel(guild.id, channel.id);
   await interaction.reply({
-    content: `通知先を <#${channel.id}> に設定しました。メンバーの参加・退出がここへ通知されます。`,
+    content: `通知先を <#${channel.id}> に設定しました。メンバーの参加・退出と招待リンクの作成がここへ通知されます。`,
     ephemeral: true,
   });
 }
@@ -268,7 +412,7 @@ async function handleLogoff(
     return;
   }
   deps.store.setLogChannel(guild.id, null);
-  await interaction.reply({ content: "参加・退出の通知を止めました。", ephemeral: true });
+  await interaction.reply({ content: "参加・退出・リンク作成の通知を止めました。", ephemeral: true });
 }
 
 // ----- 🚏 振り分け -----

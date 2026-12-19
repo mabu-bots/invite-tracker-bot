@@ -1,0 +1,20 @@
+[Unit]
+Description=invite-tracker-bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/invite-tracker-bot
+EnvironmentFile=/opt/invite-tracker-bot/.env
+ExecStart=/usr/bin/node dist/src/index.js
+Restart=on-failure
+RestartSec=5
+# Hardening (adjust paths to your deployment)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/opt/invite-tracker-bot/data
+
+[Install]
+WantedBy=multi-user.target

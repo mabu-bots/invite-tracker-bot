@@ -1,0 +1,39 @@
+{
+  "name": "invite-tracker-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "メンバーごとの招待リンク生成と、招待リンクの使用記録・通知を行う Discord Bot",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "check": "node scripts/check-boundaries.mjs && node scripts/check-public.mjs",
+    "start": "node --env-file-if-exists=.env dist/src/index.js",
+    "deploy": "node --env-file-if-exists=.env dist/src/deploy.js",
+    "erase-user": "node --env-file-if-exists=.env dist/src/erase-user.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "discord.js": "^14.25.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "prettier": "3.10.3"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mabu-bots/invite-tracker-bot.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mabu-bots/invite-tracker-bot/issues"
+  },
+  "homepage": "https://github.com/mabu-bots/invite-tracker-bot#readme"
+}

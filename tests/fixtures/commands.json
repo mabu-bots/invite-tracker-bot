@@ -1,0 +1,82 @@
+[
+  {
+    "options": [
+      {
+        "type": 1,
+        "name": "create",
+        "description": "自分の招待リンクパネルを開きます（作成・作り直しはボタンで行います）",
+        "options": [
+          {
+            "channel_types": [0, 5, 2, 13],
+            "name": "channel",
+            "description": "招待先チャンネル（省略時はこのチャンネル）",
+            "required": false,
+            "type": 7
+          }
+        ]
+      },
+      {
+        "type": 1,
+        "name": "stats",
+        "description": "招待の実績を表示します",
+        "options": [
+          {
+            "name": "user",
+            "description": "対象メンバー（省略時は自分）",
+            "required": false,
+            "type": 6
+          }
+        ]
+      },
+      {
+        "type": 1,
+        "name": "ranking",
+        "description": "招待ランキング（上位10人）を表示します",
+        "options": []
+      },
+      {
+        "type": 1,
+        "name": "recent",
+        "description": "最近の参加記録を表示します（サーバー管理権限が必要）",
+        "options": []
+      },
+      {
+        "type": 1,
+        "name": "log",
+        "description": "参加・退出・リンク作成の通知先チャンネルを設定／確認します（サーバー管理権限が必要）",
+        "options": [
+          {
+            "channel_types": [0, 5],
+            "name": "channel",
+            "description": "通知先チャンネル（省略時は現在の設定を表示）",
+            "required": false,
+            "type": 7
+          }
+        ]
+      },
+      {
+        "type": 1,
+        "name": "logoff",
+        "description": "参加・退出・リンク作成の通知を止めます（サーバー管理権限が必要）",
+        "options": []
+      },
+      {
+        "type": 1,
+        "name": "panel",
+        "description": "招待リンク発行パネルをチャンネルに設置します（サーバー管理権限が必要）",
+        "options": [
+          {
+            "channel_types": [0, 5],
+            "name": "channel",
+            "description": "設置先チャンネル（省略時はこのチャンネル）",
+            "required": false,
+            "type": 7
+          }
+        ]
+      }
+    ],
+    "name": "invite",
+    "description": "招待リンクの生成と、招待の記録・実績を確認します",
+    "type": 1
+  }
+]

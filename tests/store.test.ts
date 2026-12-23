@@ -1,6 +1,4 @@
-// =====================
 // 🧪 テスト: 状態ストア
-// =====================
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -51,15 +49,11 @@ test("参加記録と退出のクローズができる", () => {
     store.recordJoin(makeJoin("j1", "m1", "u1", 1000));
     store.recordJoin(makeJoin("j2", "m1", "u1", 2000));
     const closed = store.markLeft("g1", "m1", 5000);
-    // --------------------------------
-    // 直近の参加記録（j2）が閉じられる
-    // --------------------------------
+    // 📝 直近の参加記録（j2）が閉じられる
     assert.equal(closed?.id, "j2");
     assert.equal(closed?.leftAt, 5000);
     assert.deepEqual(store.statsFor("g1", "u1"), { total: 2, active: 1, left: 1 });
-    // -------------------------------
-    // 記録が無いメンバーの退出は null
-    // -------------------------------
+    // 👤 記録が無いメンバーの退出は null
     assert.equal(store.markLeft("g1", "nobody", 6000), null);
   });
 });
@@ -91,15 +85,11 @@ test("壊れた状態ファイルは退避して空で起動する", () => {
     writeFileSync(path, "{broken json", "utf-8");
     const store = new Store(path);
     assert.deepEqual(store.data.joins, []);
-    // ------------------------------------------------------------
-    // 元ファイルは退避され、state.json はまだ存在しない（次の保存で作られる）
-    // ------------------------------------------------------------
+    // 📁 元ファイルは退避され、state.json はまだ存在しない（次の保存で作られる）
     const files = readdirSync(dir);
     assert.ok(files.some((f) => f.startsWith("state.json.corrupt-")));
     assert.equal(files.includes("state.json"), false);
-    // --------------------------------
-    // そのまま保存できることも確認する
-    // --------------------------------
+    // 🧪 そのまま保存できることも確認する
     store.setLogChannel("g1", "log1");
     assert.equal(new Store(path).settingsFor("g1").logChannelId, "log1");
   } finally {

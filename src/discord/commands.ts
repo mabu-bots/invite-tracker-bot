@@ -1,8 +1,6 @@
-// ============================================================
-// ⌨️ スラッシュコマンド処理
+// 🤖 ⌨️ スラッシュコマンド処理
 // 📝 /invite コマンド（create / stats / ranking / recent / log /
 // logoff / panel）の定義と処理。ボタン式パネルは panels.ts。
-// ============================================================
 import {
   ChannelType,
   PermissionFlagsBits,
@@ -26,9 +24,7 @@ export {
   type PlacedPanelAction,
 } from "./panels.js";
 
-// ------------------
 // 📐 コマンド定義
-// ------------------
 export const commandBuilders = [
   new SlashCommandBuilder()
     .setName("invite")
@@ -99,25 +95,19 @@ export const commandBuilders = [
 
 export const commandData = commandBuilders.map((builder) => builder.toJSON());
 
-// ------------------------------------------------
 // 📌 サーバー管理権限（ManageGuild）を持っているか
-// ------------------------------------------------
 function canManageGuild(interaction: ChatInputCommandInteraction): boolean {
   return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
 }
 
-// ---------------------------------------
 // 🎫 create: 自分の招待リンクパネルを開く
-// ---------------------------------------
 async function handleCreate(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
 ): Promise<void> {
   const guild = interaction.guild;
   if (!guild) return;
-  // ------------------------------------------------------------
   // 📌 オプションのチャンネルは部分オブジェクトで返ることがあるため、ID だけを使う
-  // ------------------------------------------------------------
   const channelOption = interaction.options.getChannel("channel");
   const channelId = channelOption?.id ?? interaction.channelId;
   const link = deps.store.linkForOwner(guild.id, interaction.user.id) ?? null;
@@ -127,9 +117,7 @@ async function handleCreate(
   });
 }
 
-// ----------------------------------------------------
 // 🪧 panel: 設置パネルをチャンネルに置く（管理者のみ）
-// ----------------------------------------------------
 async function handlePanel(interaction: ChatInputCommandInteraction): Promise<void> {
   const guild = interaction.guild;
   if (!guild) return;
@@ -175,9 +163,7 @@ async function handlePanel(interaction: ChatInputCommandInteraction): Promise<vo
   });
 }
 
-// ------------------------
 // 📊 stats: 招待実績の表示
-// ------------------------
 async function handleStats(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
@@ -192,9 +178,7 @@ async function handleStats(
   });
 }
 
-// --------------------------
 // 🏆 ranking: 招待ランキング
-// --------------------------
 async function handleRanking(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
@@ -204,9 +188,7 @@ async function handleRanking(
   await interaction.reply({ embeds: [rankingEmbed(deps.store.rankingFor(guild.id, 10))] });
 }
 
-// ---------------------------------------
 // 🕘 recent: 最近の参加記録（管理者のみ）
-// ---------------------------------------
 async function handleRecent(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
@@ -226,9 +208,7 @@ async function handleRecent(
   });
 }
 
-// -----------------------------------------------------
 // 🔔 log / logoff: 通知先チャンネルの設定（管理者のみ）
-// -----------------------------------------------------
 async function handleLog(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,
@@ -253,10 +233,8 @@ async function handleLog(
     });
     return;
   }
-  // ------------------------------------------------------------
   // 📌 オプションのチャンネルは部分オブジェクトで返ることがあるため、
   // このサーバーのチャンネルとして実在するかを確認してから設定する
-  // ------------------------------------------------------------
   const fetched = await guild.channels.fetch(channel.id).catch(() => null);
   if (!fetched) {
     await interaction.reply({
@@ -292,9 +270,7 @@ async function handleLogoff(
   });
 }
 
-// ------------------
 // 🚏 振り分け
-// ------------------
 export async function handleCommand(
   interaction: ChatInputCommandInteraction,
   deps: CommandDeps,

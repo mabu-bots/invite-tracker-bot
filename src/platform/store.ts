@@ -1,11 +1,9 @@
-// ============================================================
 // 💾 状態ストア（JSON ファイル）
 // 📝 招待リンクの対応表・参加記録・スナップショット・サーバー設定を
 // JSON ファイルに保持する。書き込みは一時ファイルへ書いてから
 // rename する原子的（atomic）な方式で、書き込み途中の終了で
 // ファイルが壊れないようにする。読み込みに失敗した場合は、元ファイルを
 // 退避してから空の状態で起動する（無言で上書きして全データを失わない）。
-// ============================================================
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type {
@@ -21,19 +19,13 @@ import {
   type RankingEntry,
 } from "../domain/invites.js";
 
-// ------------------
 // 🧩 状態の形
-// ------------------
 export interface State {
   links: LinkRecord[];
   joins: JoinRecord[];
-  // -----------------------------------------
-  // ギルド ID → 招待コード → スナップショット
-  // -----------------------------------------
+  // 💾 ギルド ID → 招待コード → スナップショット
   snapshots: Record<string, Record<string, InviteSnapshotEntry>>;
-  // ------------------
-  // ギルド ID → 設定
-  // ------------------
+  // ⚙️ ギルド ID → 設定
   settings: Record<string, GuildSettings>;
 }
 
@@ -41,29 +33,19 @@ export function emptyState(): State {
   return { links: [], joins: [], snapshots: {}, settings: {} };
 }
 
-// ------------------------------------------------------------
 // 🗑️ 参加記録の保持上限の既定値（超えたら退出済みの古いものから間引く）
-// ------------------------------------------------------------
 export const JOINS_CAP = 5000;
 
 export interface StoreOptions {
-  // ------------------------------
-  // 参加記録の保持上限 (既定 5000)
-  // ------------------------------
+  // 📝 参加記録の保持上限 (既定 5000)
   joinRecordMax?: number;
-  // ------------------------------------------------------------
-  // この日数より古い参加記録を保存時に削除する。null/未指定 = 期間では消さない
-  // ------------------------------------------------------------
+  // 📁 この日数より古い参加記録を保存時に削除する。null/未指定 = 期間では消さない
   joinRecordRetentionDays?: number | null;
-  // ----------------------
-  // テスト用の現在時刻注入
-  // ----------------------
+  // 🧪 テスト用の現在時刻注入
   now?: () => number;
 }
 
-// ------------------
 // 🗄️ ストア本体
-// ------------------
 export class Store {
   private state: State;
   private readonly path: string;
@@ -83,10 +65,8 @@ export class Store {
     try {
       parsed = JSON.parse(readFileSync(path, "utf-8"));
     } catch (err) {
-      // ------------------------------------------------------------
       // ⚠️ 壊れた状態ファイルで Bot を止めない。ただし元ファイルは退避し、
       // エラーログを残す（このまま保存すると復旧不能になるため）
-      // ------------------------------------------------------------
       const message = err instanceof Error ? err.message : String(err);
       console.error(`状態ファイルの読み込みに失敗しました (${path}): ${message}`);
       this.keepCorruptFileAside(message);
@@ -96,17 +76,13 @@ export class Store {
     if (isState(parsed)) {
       this.state = parsed;
     } else {
-      // -------------------------------------------------------
       // ⚠️ 形が不正なファイルも破損として扱う（無言で捨てない）
-      // -------------------------------------------------------
       this.keepCorruptFileAside("状態ファイルの形式が不正です");
     }
   }
 
-  // ------------------------------------------------------------
   // 🛟 破損した状態ファイルを別名へ退避する。退避自体が失敗しても
   // ログだけ残して起動は続行する
-  // ------------------------------------------------------------
   private keepCorruptFileAside(reason: string): void {
     try {
       const backupPath = `${this.path}.corrupt-${Date.now()}`;
@@ -124,9 +100,7 @@ export class Store {
     return this.state;
   }
 
-  // ---------------------------------------------------------
   // ✍️ 現在の状態を保存する（間引き → 一時ファイル → rename）
-  // ---------------------------------------------------------
   save(): void {
     this.trimJoins();
     mkdirSync(dirname(this.path), { recursive: true });
@@ -135,9 +109,7 @@ export class Store {
     renameSync(tmpPath, this.path);
   }
 
-  // ---------------------------------------------------------
   // 🗑️ 参加記録が上限を超えたら、退出済みの古い記録から間引く
-  // ---------------------------------------------------------
   private trimJoins(): void {
     if (this.joinRecordRetentionDays !== null) {
       const cutoff = this.now() - this.joinRecordRetentionDays * 24 * 60 * 60 * 1000;
@@ -164,13 +136,9 @@ export class Store {
     this.state.joins = this.state.joins.filter((j) => !dropIds.has(j.id));
   }
 
-  // -------------------------
   // 🎫 招待リンク対応表の操作
-  // -------------------------
 
-  // -----------------------------------------------------------
   // 📌 そのメンバーがそのサーバーで生成したリンク（1人1件まで）
-  // -----------------------------------------------------------
   linkForOwner(guildId: string, ownerId: string): LinkRecord | undefined {
     return this.state.links.find((l) => l.guildId === guildId && l.ownerId === ownerId);
   }
@@ -195,19 +163,15 @@ export class Store {
     if (this.state.links.length !== before) this.save();
   }
 
-  // ------------------
   // 📥 参加記録の操作
-  // ------------------
 
   recordJoin(join: JoinRecord): void {
     this.state.joins.push(join);
     this.save();
   }
 
-  // --------------------------------------------------------
   // 📌 退出したメンバーの、まだ開いている参加記録を閉じる。
   // 閉じた記録を返す（通知で「誰の招待で来たか」を出すため）
-  // --------------------------------------------------------
   markLeft(guildId: string, memberId: string, at: number): JoinRecord | null {
     const open = this.state.joins
       .filter((j) => j.guildId === guildId && j.memberId === memberId && j.leftAt === null)
@@ -236,9 +200,7 @@ export class Store {
     return computeRanking(this.state.joins, guildId, limit);
   }
 
-  // -------------------------
   // 📸 スナップショットの操作
-  // -------------------------
 
   snapshotFor(guildId: string): Map<string, InviteSnapshotEntry> {
     return new Map(Object.entries(this.state.snapshots[guildId] ?? {}));
@@ -249,12 +211,10 @@ export class Store {
     this.save();
   }
 
-  // ------------------------------------------------------------
   // 🧹 個人データの削除
   // 指定サーバーにおける指定ユーザーの記録を消す: 本人の参加記録、
   // 本人が招待者になっている参加記録、本人の専用リンク対応表。
   // 戻り値は削除件数。Bot 停止中に erase-user スクリプトから使う想定。
-  // ------------------------------------------------------------
   eraseUser(guildId: string, userId: string): { joins: number; links: number } {
     const joinsBefore = this.state.joins.length;
     this.state.joins = this.state.joins.filter(
@@ -272,9 +232,7 @@ export class Store {
     return removed;
   }
 
-  // ---------------------
   // 🏠 サーバー設定の操作
-  // ---------------------
 
   settingsFor(guildId: string): GuildSettings {
     return this.state.settings[guildId] ?? { logChannelId: null };
@@ -286,9 +244,7 @@ export class Store {
   }
 }
 
-// -------------------------------------------------------
 // 📌 読み込んだ JSON が状態の形をしているかの大まかな検証
-// -------------------------------------------------------
 function isState(value: unknown): value is State {
   if (value === null || typeof value !== "object") return false;
   const v = value as Partial<State>;

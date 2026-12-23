@@ -1,34 +1,24 @@
-// ============================================================
 // 🎨 通知・表示用 Embed の組み立て
 // 📝 参加・退出の通知と、実績・ランキング表示の Embed を作る。
 // メンションは Embed 内の <@ID> 記法で出す（Embed 内メンションは
 // 通知を発火しないため、既定の allowedMentions 抑制と両立する）。
-// ============================================================
 import { EmbedBuilder } from "discord.js";
 import type { InviteStats, JoinRecord, LinkRecord, RankingEntry } from "../domain/invites.js";
 
-// -------------------------------------------------------
-// ⏰ Unix 秒への変換（Discord の相対時刻記法 <t:...> 用）
-// -------------------------------------------------------
+// 🤖 ⏰ Unix 秒への変換（Discord の相対時刻記法 <t:...> 用）
 function unixSeconds(ms: number): number {
   return Math.floor(ms / 1000);
 }
 
-// -----------------------------------
 // 🔗 招待リンクの表示（コードと URL）
-// -----------------------------------
 export function inviteUrl(code: string): string {
   return `https://discord.gg/${code}`;
 }
 
-// ------------------------------------------------------------
 // 🔗 招待リンク作成の通知。誰が・どのリンクを・どこ宛てに作ったか
-// ------------------------------------------------------------
 export function inviteCreatedEmbed(args: {
   userId: string;
-  // ---------------------------------------------------
-  // /invite create で Bot が代行生成したリンクなら true
-  // ---------------------------------------------------
+  // 🤖 /invite create で Bot が代行生成したリンクなら true
   viaBot: boolean;
   code: string;
   channelId: string | null;
@@ -57,9 +47,7 @@ export function inviteCreatedEmbed(args: {
     .setTimestamp(new Date(args.at));
 }
 
-// ------------------------------------------------------------
 // 📥 参加通知。誰が・誰の招待で・どのリンクから来たかを知らせる
-// ------------------------------------------------------------
 export function joinEmbed(args: {
   memberId: string;
   inviterId: string | null;
@@ -95,9 +83,7 @@ export function joinEmbed(args: {
   return embed;
 }
 
-// -------------------------------------------------------
 // 📤 退出通知。誰の招待で来たメンバーかもあわせて知らせる
-// -------------------------------------------------------
 export function leaveEmbed(args: {
   memberId: string;
   inviterId: string | null;
@@ -125,9 +111,7 @@ export function leaveEmbed(args: {
   return embed;
 }
 
-// -------------------------------------------
 // 📊 個人の招待実績と、自分の招待リンクの表示
-// -------------------------------------------
 export function statsEmbed(args: {
   userId: string;
   stats: InviteStats;
@@ -151,9 +135,7 @@ export function statsEmbed(args: {
   return embed;
 }
 
-// -----------------------
 // 🏆 招待ランキングの表示
-// -----------------------
 export function rankingEmbed(entries: readonly RankingEntry[]): EmbedBuilder {
   const embed = new EmbedBuilder().setColor(0xfee75c).setTitle("🏆 招待ランキング");
   if (entries.length === 0) {
@@ -168,9 +150,7 @@ export function rankingEmbed(entries: readonly RankingEntry[]): EmbedBuilder {
   return embed;
 }
 
-// -----------------------------------------
 // 🕘 最近の招待経由参加の一覧（管理者向け）
-// -----------------------------------------
 export function recentEmbed(joins: readonly JoinRecord[]): EmbedBuilder {
   const embed = new EmbedBuilder().setColor(0x5865f2).setTitle("🕘 最近の参加記録");
   if (joins.length === 0) {

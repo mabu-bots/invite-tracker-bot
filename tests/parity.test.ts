@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// Parity against fixtures extracted from the production (original) code:
+// 📌 Parity against fixtures extracted from the production (original) code:
 // command definition JSON and every Japanese user-facing string literal.
-// ------------------------------------------------------------
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";

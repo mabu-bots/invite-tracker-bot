@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// Structured-ish logger with LOG_LEVEL filtering (platform layer, no discord.js).
-// ------------------------------------------------------------
+// 🤖 Structured-ish logger with LOG_LEVEL filtering (platform layer, no discord.js).
 export type LogLevel = "debug" | "info" | "warn" | "error";
 const ORDER: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 export function parseLogLevel(value: string | undefined): LogLevel {

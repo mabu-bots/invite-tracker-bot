@@ -1,6 +1,4 @@
-// =================================
 // 🧪 テスト: 招待リンクの判定と集計
-// =================================
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -79,13 +77,9 @@ test("inviteCreatedNotice: メンバー作成は通知対象、Bot 作成は対�
   assert.deepEqual(inviteCreatedNotice(entry("aaa", 0, "user1"), "bot"), {
     creatorId: "user1",
   });
-  // ------------------------------------------------------------
-  // Bot が /invite create で代行生成したリンクはコマンド側が通知する
-  // ------------------------------------------------------------
+  // 🤖 Bot が /invite create で代行生成したリンクはコマンド側が通知する
   assert.equal(inviteCreatedNotice(entry("aaa", 0, "bot"), "bot"), null);
-  // ------------------------
-  // 作成者不明なら通知しない
-  // ------------------------
+  // 📨 作成者不明なら通知しない
   assert.equal(inviteCreatedNotice(entry("aaa", 0, null), "bot"), null);
 });
 

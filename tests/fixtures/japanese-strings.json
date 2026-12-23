@@ -8,7 +8,7 @@
   "${i + 1}. <@${entry.userId}> — 在籍中 ${entry.active} 人（累計 ${entry.total} 人 / 退出 ${entry.left} 人）",
   "${inviteUrl(link.code)}\\n招待先: <#${link.channelId}>",
   "${minutes}分",
-  ").trim();\n  return oneLine.length > 100 ? `${oneLine.slice(0, 100)}…` : oneLine;\n}\n\n// ----------------------------\n// 🖨️ 実行ログの1行を組み立てる\n// ----------------------------\nexport function formatExecutionLog(entry: ExecutionLogEntry, now: Date = new Date()): string {\n  const parts = [\n    ",
+  ").trim();\n  return oneLine.length > 100 ? `${oneLine.slice(0, 100)}…` : oneLine;\n}\n\n// 🖨️ 実行ログの1行を組み立てる\nexport function formatExecutionLog(entry: ExecutionLogEntry, now: Date = new Date()): string {\n  const parts = [\n    ",
   "<@${args.userId}>（/invite create で生成）",
   "<要点>",
   "Bot に、そのチャンネルで招待リンクを作る権限がありません。",

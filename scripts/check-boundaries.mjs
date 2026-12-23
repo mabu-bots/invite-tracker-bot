@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// Layer boundary check: config/platform/domain must not import discord.js;
+// ⚙️ Layer boundary check: config/platform/domain must not import discord.js;
 // platform/domain must not import discord layer; config imports nothing local.
-// ------------------------------------------------------------
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 const root = new URL("../src/", import.meta.url).pathname;

@@ -1,10 +1,8 @@
-// ------------------------------------------------------------
-// Erase one user's stored records for one guild (personal-data deletion).
+// 🎨 Erase one user's stored records for one guild (personal-data deletion).
 // Usage (stop the bot first so it does not overwrite the state file):
 // npm run build && npm run erase-user -- <guildId> <userId>
 // Uses STATE_PATH from the environment (default data/state.json).
 // No Discord connection is made.
-// ------------------------------------------------------------
 import { Store } from "./platform/store.js";
 
 const [guildId, userId] = process.argv.slice(2);

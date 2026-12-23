@@ -1,10 +1,8 @@
-// ============================================================
 // 🚀 エントリポイント
 // 📝 Discord へログインし、コマンド登録・招待リンクの追跡・
 // 参加／退出イベントの処理を開始する。参加検知には特権インテント
 // Server Members Intent（GuildMembers）が必要。あわせて
 // GuildInvites を有効にし、招待リンクの作成・削除を即時反映する。
-// ============================================================
 import { Client, Events, GatewayIntentBits, REST, Routes } from "discord.js";
 import { commandData, handleButton, handleCommand, handlePanelButton } from "./discord/commands.js";
 import { loadConfig, type Config } from "./config/config.js";
@@ -30,10 +28,8 @@ const store = new Store(config.statePath, {
   joinRecordRetentionDays: config.joinRecordRetentionDays,
 });
 
-// ------------------------------------------------------------
 // 🔇 既定ではメンションを一切発火させない（通知 Embed 内の <@ID> は
 // 表示専用で、通知は飛ばない）
-// ------------------------------------------------------------
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -45,14 +41,10 @@ const client = new Client({
 
 const tracker = new InviteTracker(store, client);
 
-// ------------------------------------------------------------
 // 🐕 READY が来ないサイレント停滞を検知して終了する（watchdog.ts）
-// ------------------------------------------------------------
 attachReadyWatchdog(client);
 
-// ------------------------------------------------------------
 // 🛡️ Client の error 系イベントの受け皿（無いと未処理のまま握りつぶされる）
-// ------------------------------------------------------------
 client.on(Events.Error, (error) => {
   logger.error("Discord クライアントでエラーが発生しました:", error);
 });
@@ -60,9 +52,7 @@ client.on(Events.ShardError, (error) => {
   logger.error("Discord シャードでエラーが発生しました:", error);
 });
 
-// -------------------------------
 // 📤 コマンド登録（起動時に自動）
-// -------------------------------
 async function registerCommands(): Promise<void> {
   const rest = new REST({ version: "10" }).setToken(config.token);
   if (config.guildId) {
@@ -76,14 +66,10 @@ async function registerCommands(): Promise<void> {
   }
 }
 
-// -------------------------
 // ✅ ログイン完了時の初期化
-// -------------------------
 client.once(Events.ClientReady, async (readyClient) => {
   startPresenceCycle(readyClient);
-  // ---------------------------------------------------------
   // 🔄 全サーバーの招待リンク一覧を取り直し、判定の基準を作る
-  // ---------------------------------------------------------
   for (const guild of readyClient.guilds.cache.values()) {
     await tracker.syncGuild(guild);
   }
@@ -92,16 +78,12 @@ client.once(Events.ClientReady, async (readyClient) => {
   );
 });
 
-// ---------------------------------------------------------
 // 🏠 新しいサーバーへ招待されたら、そのサーバー分を同期する
-// ---------------------------------------------------------
 client.on(Events.GuildCreate, async (guild) => {
   await tracker.syncGuild(guild);
 });
 
-// -----------------------------------
 // 🔗 招待リンクの作成・削除を即時反映
-// -----------------------------------
 client.on(Events.InviteCreate, async (invite) => {
   try {
     await tracker.handleInviteCreate(invite);
@@ -113,9 +95,7 @@ client.on(Events.InviteDelete, (invite) => {
   tracker.handleInviteDelete(invite);
 });
 
-// -------------------------
 // 📥📤 メンバーの参加・退出
-// -------------------------
 client.on(Events.GuildMemberAdd, async (member) => {
   try {
     await tracker.handleMemberAdd(member);
@@ -131,11 +111,9 @@ client.on(Events.GuildMemberRemove, async (member) => {
   }
 });
 
-// ------------------------------------------------------------
 // 🔘 パネルのボタン
 // 実行ログの対象はスラッシュコマンドのみとし、ボタンは対象外
 // （参照元の Bot 群と同じ方針。パネルの操作は本人のみ ephemeral で完結する）
-// ------------------------------------------------------------
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isButton()) return;
   const isPersonalPanel = interaction.customId.startsWith("invite:");
@@ -152,9 +130,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
-// ------------------
 // 💬 対話処理
-// ------------------
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== "invite") return;
   try {
@@ -186,16 +162,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
         await interaction.reply({ content: message, ephemeral: true });
       }
     } catch {
-      // ----------------------------------------
-      // 応答自体が失敗してもプロセスは落とさない
-      // ----------------------------------------
+      // ⚠️ 応答自体が失敗してもプロセスは落とさない
     }
   }
 });
 
-// ------------------
 // 🚀 起動
-// ------------------
 onShutdown(async () => {
   await client.destroy();
 });

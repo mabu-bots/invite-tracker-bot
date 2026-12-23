@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
 // 🔘 ボタン式パネルのテスト: customId の組み立てと解釈、
 // パネルの出し分け（未作成 / 作成済み / 作り直し確認）が崩れないことを固定する
-// ------------------------------------------------------------
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -40,9 +38,7 @@ test("parseInviteButtonId: 形式違いは null", () => {
   assert.equal(parseInviteButtonId("invite:create::c2"), null);
 });
 
-// ----------------------------------------
-// パネルのボタン customId をすべて取り出す
-// ----------------------------------------
+// 📌 パネルのボタン customId をすべて取り出す
 function buttonIds(view: ReturnType<typeof buildPanel>): string[] {
   return view.components.flatMap((row) =>
     row.components.map((b) => (b.toJSON() as { custom_id?: string }).custom_id ?? ""),
@@ -82,9 +78,7 @@ test("設置パネル: ボタンは作成と確認・作り直しの2つで、cu
   assert.deepEqual(parsePlacedPanelButtonId(placedPanelButtonId("open")), {
     action: "open",
   });
-  // ----------------------------------
-  // 個人パネルの customId と混同しない
-  // ----------------------------------
+  // 📌 個人パネルの customId と混同しない
   assert.equal(parsePlacedPanelButtonId("invite:create:u1:c2"), null);
   assert.equal(parseInviteButtonId("invitepanel:create"), null);
   assert.equal(parsePlacedPanelButtonId("invitepanel:unknown"), null);

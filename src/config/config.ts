@@ -1,31 +1,21 @@
-// ------------------------------------------------------------
-// Environment configuration: parsing, validation, typo detection.
+// ⚙️ Environment configuration: parsing, validation, typo detection.
 // .env is loaded by node --env-file-if-exists=.env (npm start / npm run deploy).
-// ------------------------------------------------------------
 export type LogLevelName = "debug" | "info" | "warn" | "error";
 
 export interface Config {
   token: string;
   clientId: string;
-  // ------------------------------------------------------------
-  // Guild-scoped command registration when set; global otherwise.
-  // ------------------------------------------------------------
+  // 🎨 Guild-scoped command registration when set; global otherwise.
   guildId: string | null;
   statePath: string;
   logLevel: LogLevelName;
-  // ------------------------------------------------------------
-  // Explicit opt-in for the privileged Server Members intent, which this bot
+  // 🤖 Explicit opt-in for the privileged Server Members intent, which this bot
   // needs to observe joins/leaves. Must be "on", and the intent must also be
   // enabled in the Discord Developer Portal.
-  // ------------------------------------------------------------
   guildMembersIntent: boolean;
-  // ---------------------------------------------------------
-  // Max join records kept (oldest left records pruned first).
-  // ---------------------------------------------------------
+  // 📌 Max join records kept (oldest left records pruned first).
   joinRecordMax: number;
-  // ------------------------------------------------------------
-  // Drop join records older than this many days; null = keep (cap only).
-  // ------------------------------------------------------------
+  // 📌 Drop join records older than this many days; null = keep (cap only).
   joinRecordRetentionDays: number | null;
 }
 

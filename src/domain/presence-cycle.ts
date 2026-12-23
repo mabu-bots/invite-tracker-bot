@@ -1,4 +1,3 @@
-// ============================================================
 // 🎮 プレゼンス・サイクル（全 Bot 共通）
 // 📝 Playing で1分ごとに次の2パターンを交互に表示する。
 // 経過時間: <Bot名> | 起動して 1時間26分（起点はログイン完了時）
@@ -8,20 +7,13 @@
 // 切り替えが境界にほぼ一致するようにする。実測では境界の ±20ms 以内）。
 // 位相は Unix 分の偶奇で決まるため、全 Bot が同時に切り替わる。
 // 従来の Watching「/help | {ping}ms」（5分更新）はこのサイクルに置き換えた。
-// ============================================================
 
-// ---------------------------------
-// ⏩ 境界より何ミリ秒早く送信するか
-// ---------------------------------
+// 📨 ⏩ 境界より何ミリ秒早く送信するか
 export const PRESENCE_SEND_LEAD_MS = 200;
 
-// ------------------------------------------------------------
-// ⏱️ 経過時間の起点（最初の開始呼び出しで固定し、再接続では戻さない）
-// ------------------------------------------------------------
+// 🌐 ⏱️ 経過時間の起点（最初の開始呼び出しで固定し、再接続では戻さない）
 
-// -------------------------------------------------------
-// ⏱️ 経過時間を分粒度で整形する（1時間26分 / 26分 / 0分）
-// -------------------------------------------------------
+// 🕐 ⏱️ 経過時間を分粒度で整形する（1時間26分 / 26分 / 0分）
 export function formatElapsedMinutes(ms: number): string {
   const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
   const hours = Math.floor(totalMinutes / 60);
@@ -29,9 +21,7 @@ export function formatElapsedMinutes(ms: number): string {
   return hours > 0 ? `${hours}時間${String(minutes).padStart(2, "0")}分` : `${minutes}分`;
 }
 
-// ---------------------------------------------------
 // 🎮 時刻 at の時点で表示すべきプレゼンス文字列を返す
-// ---------------------------------------------------
 export function presenceCycleText(botName: string, startedAt: number, at: Date): string {
   const phase = Math.floor(at.getTime() / 60_000) % 2;
   if (phase === 1) {
@@ -43,11 +33,9 @@ export function presenceCycleText(botName: string, startedAt: number, at: Date):
   return `${botName} | 起動して ${formatElapsedMinutes(at.getTime() - startedAt)}`;
 }
 
-// ------------------------------------------------------------
-// ⏰ 次の分の境界と、その表示値で先行送信すべき時刻を返す。
+// 🎨 ⏰ 次の分の境界と、その表示値で先行送信すべき時刻を返す。
 // 送信予定時刻をすでに過ぎている場合は翌分の境界へ進める（過ぎた予定で
 // 即時発火を繰り返すと送信を連打して Gateway のレート制限にかかるため）
-// ------------------------------------------------------------
 export function nextPresenceSend(nowMs: number): { sendAt: number; boundary: number } {
   let boundary = Math.floor(nowMs / 60_000) * 60_000 + 60_000;
   let sendAt = boundary - PRESENCE_SEND_LEAD_MS;

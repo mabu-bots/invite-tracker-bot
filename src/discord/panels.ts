@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// Button panels for /invite: personal panel, placed panel, link creation.
-// ------------------------------------------------------------
+// 📌 Button panels for /invite: personal panel, placed panel, link creation.
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -37,9 +35,7 @@ function canCreateInvite(channel: Channel | null): channel is InviteCapableChann
 
 export type InviteButtonAction = "create" | "regen" | "regen-confirm" | "cancel";
 
-// ---------------------------------
 // 🔘 ボタンの customId を組み立てる
-// ---------------------------------
 export function inviteButtonId(
   action: InviteButtonAction,
   ownerId: string,
@@ -48,9 +44,7 @@ export function inviteButtonId(
   return `invite:${action}:${ownerId}:${channelId}`;
 }
 
-// ---------------------------------------------
 // 🔘 customId を解釈する。形式が違うものは null
-// ---------------------------------------------
 export function parseInviteButtonId(
   customId: string,
 ): { action: InviteButtonAction; ownerId: string; channelId: string } | null {
@@ -69,9 +63,7 @@ export function parseInviteButtonId(
   return { action, ownerId, channelId };
 }
 
-// ------------------------------------------------------------
 // 🖼️ パネルの表示を作る。リンクの有無と、作り直しの確認中かどうかで出し分ける
-// ------------------------------------------------------------
 export function buildPanel(args: {
   link: LinkRecord | null;
   ownerId: string;
@@ -129,19 +121,15 @@ export function buildPanel(args: {
   };
 }
 
-// ------------------------------------------------------------
 // 🎫 指定チャンネル宛てにユーザーの専用リンクを作り、対応表へ記録する。
 // 作れない場合はユーザー向けの文言で Error を投げる
-// ------------------------------------------------------------
 async function createUserLink(
   deps: CommandDeps,
   guild: Guild,
   owner: { id: string; tag: string },
   channelId: string,
 ): Promise<LinkRecord> {
-  // -------------------------------------------------------
   // 📌 チャンネルは ID からギルドのチャンネルとして取り直す
-  // -------------------------------------------------------
   const target =
     guild.channels.cache.get(channelId) ??
     (await guild.channels.fetch(channelId).catch(() => null));
@@ -172,11 +160,9 @@ async function createUserLink(
   return link;
 }
 
-// ------------------------------------------------------------
 // 🔘 パネルのボタン処理
 // パネルは開いた本人だけが操作できる。作り直しは「確認 → 確定」の
 // 2段階にし、旧リンクの破棄は確定時にだけ行う
-// ------------------------------------------------------------
 export async function handleButton(
   interaction: ButtonInteraction,
   deps: CommandDeps,
@@ -207,9 +193,7 @@ export async function handleButton(
     return;
   }
 
-  // ------------------------------------------------------------
-  // create / regen-confirm は API 呼び出しを伴うため先に応答を保留する
-  // ------------------------------------------------------------
+  // 🌐 create / regen-confirm は API 呼び出しを伴うため先に応答を保留する
   await interaction.deferUpdate();
   try {
     if (parsed.action === "regen-confirm") {
@@ -238,25 +222,19 @@ export async function handleButton(
   }
 }
 
-// ------------------------------------------------------------
 // 🪧 設置パネル（チャンネルに常設する発行パネル）
 // /invite panel で設置する。個人パネルと違い全員が押せるボタンで、
 // customId に所有者を埋め込まない。押した人のリンクを作成するか、
 // 押した人専用の個人パネル（ephemeral）を開く
-// ------------------------------------------------------------
 
 export type PlacedPanelAction = "create" | "open";
 
-// -------------------------------------------
 // 🪧 設置パネルのボタン customId を組み立てる
-// -------------------------------------------
 export function placedPanelButtonId(action: PlacedPanelAction): string {
   return `invitepanel:${action}`;
 }
 
-// ------------------------------------------------------------
 // 🪧 設置パネルのボタン customId を解釈する。形式が違うものは null
-// ------------------------------------------------------------
 export function parsePlacedPanelButtonId(customId: string): { action: PlacedPanelAction } | null {
   const parts = customId.split(":");
   if (parts.length !== 2 || parts[0] !== "invitepanel") return null;
@@ -264,9 +242,7 @@ export function parsePlacedPanelButtonId(customId: string): { action: PlacedPane
   return { action: parts[1] };
 }
 
-// -------------------------
 // 🪧 設置パネルの表示を作る
-// -------------------------
 export function buildPlacedPanel(): {
   embeds: EmbedBuilder[];
   components: ActionRowBuilder<ButtonBuilder>[];
@@ -297,11 +273,9 @@ export function buildPlacedPanel(): {
   };
 }
 
-// ------------------------------------------------------------
 // 🪧 設置パネルのボタン処理
 // 招待先はパネルが設置されたチャンネルにする。作成は押した本人の
 // リンクとして記録され、結果は本人だけに見える形で返す
-// ------------------------------------------------------------
 export async function handlePanelButton(
   interaction: ButtonInteraction,
   deps: CommandDeps,
@@ -319,9 +293,7 @@ export async function handlePanelButton(
     return;
   }
 
-  // ------------------------------------------------------------
-  // create: すでにリンクがある場合は作らず、既存リンクを本人へ返す
-  // ------------------------------------------------------------
+  // 📌 create: すでにリンクがある場合は作らず、既存リンクを本人へ返す
   await interaction.deferReply({ ephemeral: true });
   const existing = deps.store.linkForOwner(guild.id, interaction.user.id);
   if (existing) {

@@ -1,6 +1,4 @@
-// ------------------------------------------------
-// Graceful shutdown registration (platform layer).
-// ------------------------------------------------
+// 📌 Graceful shutdown registration (platform layer).
 export function onShutdown(handler: () => void | Promise<void>): void {
   let done = false;
   const run = (signal: string) => {

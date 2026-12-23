@@ -1,6 +1,4 @@
-// ------------------------------------------------------------
-// Public-readiness scan: secrets / personal infrastructure must not be committed.
-// ------------------------------------------------------------
+// 📌 Public-readiness scan: secrets / personal infrastructure must not be committed.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, extname } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
@@ -31,9 +29,7 @@ function walk(d) {
       for (const [re, label] of patterns) {
         const m = line.match(re);
         if (!m) continue;
-        // -----------------------------------------------------
-        // Clearly-fake repeated-digit IDs in tests are allowed.
-        // -----------------------------------------------------
+        // 🧪 Clearly-fake repeated-digit IDs in tests are allowed.
         if (label === "snowflake-like literal" && /^(\d)\1+$/.test(m[0])) continue;
         bad.push(`${rel}:${i + 1}: ${label}`);
       }

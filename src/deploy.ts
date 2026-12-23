@@ -1,7 +1,5 @@
-// ------------------------------------------------------------
-// Command registration only (npm run deploy). Normally unnecessary:
+// 📌 Command registration only (npm run deploy). Normally unnecessary:
 // the bot registers commands on startup.
-// ------------------------------------------------------------
 import { REST, Routes } from "discord.js";
 import { commandData } from "./discord/commands.js";
 import { loadConfig } from "./config/config.js";

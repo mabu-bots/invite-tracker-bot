@@ -1,6 +1,4 @@
-// ===============================
 // 🧪 テスト: プレゼンス・サイクル
-// ===============================
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -20,9 +18,7 @@ test("formatElapsedMinutes: 分と時間の整形", () => {
 
 test("presenceCycleText: 位相で経過時間と現在時刻が切り替わる", () => {
   const start = Date.UTC(2026, 0, 1, 0, 0, 0);
-  // -------------------------------------
-  // Unix 分が偶数になるよう調整は下で確認
-  // -------------------------------------
+  // 🧪 Unix 分が偶数になるよう調整は下で確認
   const evenMinute = new Date(start);
   const phase = Math.floor(evenMinute.getTime() / 60_000) % 2;
   const text = presenceCycleText("Bot", start - 26 * 60_000, evenMinute);

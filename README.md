@@ -84,7 +84,7 @@ Discord サーバーで、メンバー各自が自分の専用招待リンクを
 
 ## クイックスタート
 
-Node.js 22 以上が必要です。
+Node.js 22.9 以上が必要です（`--env-file-if-exists` を使うため）。
 
 1. Discord Developer Portal でアプリケーションを作成し、Bot を追加する。
 2. Bot の設定で **SERVER MEMBERS INTENT** を有効にする（参加・退出の
@@ -138,7 +138,7 @@ npm run check     # レイヤー境界 + 公開前スキャン
   停止してからファイルをコピーしてください。
 - 保持方針を見直す場合は `JOIN_RECORD_RETENTION_DAYS` の設定を検討して
   ください（設定すると次回保存時に古い記録が削除されます）。
-- Node.js 22 以上が必要です（従来は 20 以上）。
+- Node.js 22.9 以上が必要です（従来は 20 以上）。
 
 ## 仕様メモ
 

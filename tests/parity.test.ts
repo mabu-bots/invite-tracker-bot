@@ -18,14 +18,14 @@ function projectRoot(): string {
 
 test("コマンド定義 JSON が原本と完全一致する", () => {
   const fixture = JSON.parse(
-    readFileSync(join(projectRoot(), "tests/fixtures/commands.json"), "utf8"),
+    readFileSync(join(projectRoot(), "tests", "fixtures", "commands.json"), "utf8"),
   );
   assert.deepEqual(JSON.parse(JSON.stringify(commandData)), fixture);
 });
 
 test("原本の日本語文字列がすべて現行ソースに残っている", () => {
   const fixture: string[] = JSON.parse(
-    readFileSync(join(projectRoot(), "tests/fixtures/japanese-strings.json"), "utf8"),
+    readFileSync(join(projectRoot(), "tests", "fixtures", "japanese-strings.json"), "utf8"),
   );
   const srcDir = join(projectRoot(), "src");
   let all = "";

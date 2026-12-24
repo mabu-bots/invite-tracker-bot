@@ -6,12 +6,12 @@
   "type": "module",
   "main": "dist/src/index.js",
   "engines": {
-    "node": ">=22 <27"
+    "node": ">=22.9 <27"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run build && node --test dist/tests/*.test.js",
+    "test": "node scripts/clean-dist.mjs && npm run build && node scripts/run-tests.mjs",
     "check": "node scripts/check-boundaries.mjs && node scripts/check-public.mjs",
     "start": "node --env-file-if-exists=.env dist/src/index.js",
     "deploy": "node --env-file-if-exists=.env dist/src/deploy.js",

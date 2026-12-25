@@ -36,6 +36,19 @@
       },
       {
         "type": 1,
+        "name": "inviter",
+        "description": "メンバーの招待者を照会します（サーバー管理権限が必要）",
+        "options": [
+          {
+            "name": "user",
+            "description": "対象メンバー",
+            "required": true,
+            "type": 6
+          }
+        ]
+      },
+      {
+        "type": 1,
         "name": "recent",
         "description": "最近の参加記録を表示します（サーバー管理権限が必要）",
         "options": []

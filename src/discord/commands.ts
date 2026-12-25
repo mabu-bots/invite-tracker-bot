@@ -7,7 +7,7 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
 } from "discord.js";
-import { rankingEmbed, recentEmbed, statsEmbed } from "./embeds.js";
+import { inviterEmbed, rankingEmbed, recentEmbed, statsEmbed } from "./embeds.js";
 import { buildPanel, buildPlacedPanel, type CommandDeps } from "./panels.js";
 
 export type { CommandDeps } from "./panels.js";
@@ -56,6 +56,14 @@ export const commandBuilders = [
     )
     .addSubcommand((sub) =>
       sub.setName("ranking").setDescription("招待ランキング（上位10人）を表示します"),
+    )
+    .addSubcommand((sub) =>
+      sub
+        .setName("inviter")
+        .setDescription("メンバーの招待者を照会します（サーバー管理権限が必要）")
+        .addUserOption((opt) =>
+          opt.setName("user").setDescription("対象メンバー").setRequired(true),
+        ),
     )
     .addSubcommand((sub) =>
       sub.setName("recent").setDescription("最近の参加記録を表示します（サーバー管理権限が必要）"),
@@ -188,6 +196,29 @@ async function handleRanking(
   await interaction.reply({ embeds: [rankingEmbed(deps.store.rankingFor(guild.id, 10))] });
 }
 
+// 🔎 inviter: 招待者の照会（管理者のみ・本人だけに見える応答）
+async function handleInviter(
+  interaction: ChatInputCommandInteraction,
+  deps: CommandDeps,
+): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) return;
+  if (!canManageGuild(interaction)) {
+    await interaction.reply({
+      content: "このコマンドはサーバー管理権限（ManageGuild）が必要です。",
+      ephemeral: true,
+    });
+    return;
+  }
+  const target = interaction.options.getUser("user", true);
+  await interaction.reply({
+    embeds: [
+      inviterEmbed({ memberId: target.id, join: deps.store.latestJoinFor(guild.id, target.id) }),
+    ],
+    ephemeral: true,
+  });
+}
+
 // 🕘 recent: 最近の参加記録（管理者のみ）
 async function handleRecent(
   interaction: ChatInputCommandInteraction,
@@ -291,6 +322,9 @@ export async function handleCommand(
       break;
     case "ranking":
       await handleRanking(interaction, deps);
+      break;
+    case "inviter":
+      await handleInviter(interaction, deps);
       break;
     case "recent":
       await handleRecent(interaction, deps);

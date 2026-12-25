@@ -15,6 +15,7 @@ import type {
 import {
   computeRanking,
   computeStats,
+  latestJoinFor,
   type InviteStats,
   type RankingEntry,
 } from "../domain/invites.js";
@@ -194,6 +195,11 @@ export class Store {
 
   statsFor(guildId: string, userId: string): InviteStats {
     return computeStats(this.state.joins, guildId, userId);
+  }
+
+  // 🔎 指定メンバーの最新の参加記録（招待者照会用）
+  latestJoinFor(guildId: string, memberId: string): JoinRecord | null {
+    return latestJoinFor(this.state.joins, guildId, memberId);
   }
 
   rankingFor(guildId: string, limit = 10): RankingEntry[] {

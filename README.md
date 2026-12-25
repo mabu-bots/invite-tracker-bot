@@ -42,6 +42,7 @@ Note: the bot's user-facing messages are in Japanese.
 | `/invite create`  | Open your invite link panel (create/recreate via buttons)           |
 | `/invite stats`   | Show invite stats (use the `user` option for someone else)          |
 | `/invite ranking` | Show the invite ranking (top 10)                                    |
+| `/invite inviter` | Look up who invited a member (requires Manage Server, ephemeral)    |
 | `/invite recent`  | Show recent join records (requires Manage Server)                   |
 | `/invite log`     | Set/show the join/leave/link-created notification channel (admin)   |
 | `/invite logoff`  | Stop join/leave/link-created notifications (requires Manage Server) |

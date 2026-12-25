@@ -166,3 +166,40 @@ export function recentEmbed(joins: readonly JoinRecord[]): EmbedBuilder {
   embed.setDescription(lines.join("\n"));
   return embed;
 }
+
+// 🔎 招待者照会の表示（管理者向け・本人だけに見える応答で使う）
+export function inviterEmbed(args: { memberId: string; join: JoinRecord | null }): EmbedBuilder {
+  const embed = new EmbedBuilder().setColor(0x5865f2).setTitle("🔎 招待者の照会");
+  if (!args.join) {
+    embed.setDescription(
+      `<@${args.memberId}> の参加記録がありません（Bot の記録開始前の参加、または保持期間を過ぎて削除された可能性があります）。`,
+    );
+    return embed;
+  }
+  const join = args.join;
+  embed.addFields(
+    { name: "メンバー", value: `<@${args.memberId}>`, inline: true },
+    {
+      name: "招待者",
+      value: join.inviterId ? `<@${join.inviterId}>` : "不明（判定できませんでした）",
+      inline: true,
+    },
+    {
+      name: "招待リンク",
+      value: join.code ? `[${join.code}](${inviteUrl(join.code)})` : "不明",
+      inline: true,
+    },
+    {
+      name: "参加した日時",
+      value: `<t:${unixSeconds(join.joinedAt)}:F>（<t:${unixSeconds(join.joinedAt)}:R>）`,
+    },
+    {
+      name: "現在の状態",
+      value:
+        join.leftAt !== null
+          ? `退出済み（<t:${unixSeconds(join.leftAt)}:R>）`
+          : "在籍中（退出の記録なし）",
+    },
+  );
+  return embed;
+}

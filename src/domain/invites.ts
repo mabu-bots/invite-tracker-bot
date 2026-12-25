@@ -142,3 +142,18 @@ export function computeRanking(
   );
   return entries.slice(0, limit);
 }
+
+// 🔎 指定メンバーの最新の参加記録を返す（招待者照会用。再参加時は
+// 直近の参加を正とし、記録が無ければ null）
+export function latestJoinFor(
+  joins: readonly JoinRecord[],
+  guildId: string,
+  memberId: string,
+): JoinRecord | null {
+  let latest: JoinRecord | null = null;
+  for (const join of joins) {
+    if (join.guildId !== guildId || join.memberId !== memberId) continue;
+    if (!latest || join.joinedAt >= latest.joinedAt) latest = join;
+  }
+  return latest;
+}

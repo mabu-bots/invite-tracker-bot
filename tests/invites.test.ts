@@ -5,6 +5,7 @@ import {
   computeRanking,
   computeStats,
   findUsedInvite,
+  latestJoinFor,
   inviteCreatedNotice,
   resolveInviterId,
   type InviteSnapshotEntry,
@@ -116,4 +117,12 @@ test("computeRanking: 在籍中の多い順、同数なら累計の多い順", (
 test("computeRanking: limit で件数を絞る", () => {
   const joins = [join("m1", "u1"), join("m2", "u2"), join("m3", "u3")];
   assert.equal(computeRanking(joins, "g1", 2).length, 2);
+});
+
+test("latestJoinFor: 最新の参加記録を返し、無ければ null", () => {
+  const old = { ...join("m1", "inv1"), joinedAt: 1000 };
+  const newer = { ...join("m1", "inv2"), joinedAt: 2000 };
+  const otherGuild = { ...join("m1", "inv3", null, "g2"), joinedAt: 3000 };
+  assert.equal(latestJoinFor([old, newer, otherGuild], "g1", "m1")?.inviterId, "inv2");
+  assert.equal(latestJoinFor([old], "g1", "nobody"), null);
 });

@@ -11,7 +11,16 @@ test("コマンドは invite 1件で、サブコマンド7件を持つ", () => {
   };
   assert.equal(invite.name, "invite");
   const subNames = invite.options.map((o) => o.name);
-  assert.deepEqual(subNames, ["create", "stats", "ranking", "inviter", "recent", "log", "logoff", "panel"]);
+  assert.deepEqual(subNames, [
+    "create",
+    "stats",
+    "ranking",
+    "inviter",
+    "recent",
+    "log",
+    "logoff",
+    "panel",
+  ]);
   // 🤖 サブコマンドの type は 1（SUB_COMMAND）
   assert.ok(invite.options.every((o) => o.type === 1));
 });

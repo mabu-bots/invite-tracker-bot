@@ -17,7 +17,8 @@
     "deploy": "node --env-file-if-exists=.env dist/src/deploy.js",
     "erase-user": "node --env-file-if-exists=.env dist/src/erase-user.js",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
     "discord.js": "^14.25.1"

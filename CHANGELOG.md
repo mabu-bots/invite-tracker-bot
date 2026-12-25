@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 依存関係の安定化機構を追加: CIで `npm run audit`（`npm audit --audit-level=high`）によりロックファイルの依存を監査し、Dependabotは週次でminor/patchをグループ化・majorは個別PRとし、更新・戻し手順をCONTRIBUTINGへ明記した
+
 - `/invite inviter` を追加: 記録済みの参加記録からメンバーの招待者・招待コード・参加日時・退出状態を照会できる（サーバー管理権限必須・本人だけに見える応答）。類似プロジェクト Invite Tracker の招待者照会の考え方を参考（出典: https://docs.invite-tracker.com/commands/general ）
 - バージョンを 1.2.0 へ
 - CIの整形検査に合わせて `tests/command-data.test.ts` を整形した

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ドキュメントを英日二本立てにした: `README.md`（英語）/ `README.ja.md`（日本語）、`CONTRIBUTING.ja.md`、`SECURITY.ja.md` を追加し、各冒頭に言語切替リンクを付けた
+
 - CI を Node.js 22 / 24 / 26（Ubuntu）と Node.js 24（Windows）のマトリクスにし、対応範囲の下限・上限と Windows でも検証するようにした
 - テスト実行を再帰収集のランナーに変え、サブディレクトリのテスト取りこぼし・シェルの glob 依存・古い `dist` の残留をなくし、テスト0件は失敗として扱うようにした
 - `engines` を実態に合わせて `>=22.9 <27` に是正した（起動スクリプトの `--env-file-if-exists` が Node.js 22.9 以降のため）。README の表記も追随

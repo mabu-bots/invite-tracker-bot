@@ -1,5 +1,7 @@
 # Security Policy
 
+[English](SECURITY.md) | [日本語](SECURITY.ja.md)
+
 ## Reporting
 
 Please report vulnerabilities privately to the repository owner instead of

@@ -1,155 +1,170 @@
-# 招待リンク記録 Bot（invite-tracker-bot）
+# Invite Tracker Bot (invite-tracker-bot)
 
-Discord サーバーで、メンバー各自が自分の専用招待リンクを生成でき、
-そのリンクが使われたことを記録して通知する Bot です。
+[English](README.md) | [日本語](README.ja.md)
 
-設計: [DESIGN.md](DESIGN.md) / 変更履歴: [CHANGELOG.md](CHANGELOG.md) /
-パリティ確認: [docs/parity.md](docs/parity.md)
+A Discord bot that lets each member of a server generate their own personal
+invite link, and records and announces when that link is used.
 
-## できること
+Design: [DESIGN.md](DESIGN.md) / Changelog: [CHANGELOG.md](CHANGELOG.md) /
+Parity notes: [docs/parity.md](docs/parity.md) /
+Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) /
+Security: [SECURITY.md](SECURITY.md)
 
-- **各自の招待リンク生成**: `/invite create` でボタン式のパネルが開き、
-  ボタンを押すだけで、その人専用の招待リンク（無期限・回数無制限）を
-  発行します。1人1件までで、リンクがある場合はパネルに表示され、
-  「リンクを作り直す」ボタンから作り直しもできます（旧リンクの破棄は
-  確認ボタンを押したときだけ行います）。
-- **設置パネル**: `/invite panel`（サーバー管理権限が必要）で、
-  チャンネルに常設の発行パネルを設置できます。招待先はパネルを
-  設置したチャンネルになります。
-- **使用の記録**: 誰が・誰の招待リンクから・いつ参加したかを記録します。
-  Bot 経由で生成したリンクだけでなく、メンバーが自分で作った招待
-  リンクや、他の手段で作られたリンクの使用も可能な範囲で記録します。
-- **参加・退出・リンク作成の通知**: `/invite log` で通知先チャンネルを
-  設定すると、メンバーの参加（誰の招待か・招待者の累計実績つき）と
-  退出（誰の招待で来たか付き）、招待リンクが作成されたことを
-  そのチャンネルへ知らせます。メンションは表示専用で通知は発火しません。
-- **実績とランキング**: `/invite stats` で個人の実績（累計 / 在籍中 /
-  退出）、`/invite ranking` でサーバーの招待ランキングが見られます。
-- **再起動しても記録は残る**: 状態はファイルに保存され、Bot を
-  再起動しても実績やリンクの対応表は失われません。
+Note: the bot's user-facing messages are in Japanese.
 
-## コマンド
+## Features
 
-| コマンド          | 内容                                                                 |
-| ----------------- | -------------------------------------------------------------------- |
-| `/invite create`  | 自分の招待リンクパネルを開く（作成・作り直しはボタンで行う）         |
-| `/invite stats`   | 招待の実績を表示（`user` オプションで他の人も可）                    |
-| `/invite ranking` | 招待ランキング（上位10人）を表示                                     |
-| `/invite recent`  | 最近の参加記録を表示（サーバー管理権限が必要）                       |
-| `/invite log`     | 参加・退出・リンク作成の通知先を設定／確認（サーバー管理権限が必要） |
-| `/invite logoff`  | 参加・退出・リンク作成の通知を止める（サーバー管理権限が必要）       |
-| `/invite panel`   | 招待リンク発行パネルをチャンネルに設置（サーバー管理権限が必要）     |
+- **Personal invite links**: `/invite create` opens a button panel; one click
+  issues a personal invite link (no expiry, unlimited uses). Each member can
+  have one link; if one already exists it is shown in the panel, and it can be
+  recreated from the "recreate link" button (the old link is only revoked
+  after pressing the confirmation button).
+- **Standing panel**: `/invite panel` (requires the Manage Server permission)
+  installs a permanent invite-issuing panel in a channel. Invites point to
+  the channel where the panel is installed.
+- **Usage records**: records who joined, through whose invite link, and when.
+  This covers not only links issued by the bot but also, as far as possible,
+  invite links members created themselves or by other means.
+- **Join / leave / link-created notifications**: set a notification channel
+  with `/invite log` to be notified of member joins (with the inviter and
+  their cumulative record), leaves (with who invited them), and invite link
+  creation. Mentions are display-only and do not ping.
+- **Stats and ranking**: `/invite stats` shows personal invite stats
+  (total / still present / left); `/invite ranking` shows the server invite
+  ranking.
+- **Records survive restarts**: state is saved to a file, so stats and the
+  link-to-owner mapping are not lost when the bot restarts.
 
-`/invite create` のオプション: `channel`（任意、招待先チャンネル。
-省略時はコマンドを実行したチャンネル）。
-パネルは開いた本人だけが操作できます。
+## Commands
 
-## 個人データの保持・削除方針
+| Command           | Description                                                         |
+| ----------------- | ------------------------------------------------------------------- |
+| `/invite create`  | Open your invite link panel (create/recreate via buttons)           |
+| `/invite stats`   | Show invite stats (use the `user` option for someone else)          |
+| `/invite ranking` | Show the invite ranking (top 10)                                    |
+| `/invite recent`  | Show recent join records (requires Manage Server)                   |
+| `/invite log`     | Set/show the join/leave/link-created notification channel (admin)   |
+| `/invite logoff`  | Stop join/leave/link-created notifications (requires Manage Server) |
+| `/invite panel`   | Install an invite-issuing panel in the channel (requires admin)     |
 
-この Bot は、参加したメンバーと招待者のユーザー ID、使われた招待コード、
-参加・退出日時、専用リンクの対応表を状態ファイル（既定
-`data/state.json`）に保存します。メッセージ内容は保存しません。
+`/invite create` option: `channel` (optional; the channel the invite points
+to. Defaults to the channel where the command was run).
+Only the person who opened a panel can operate it.
 
-- **保持上限**: 参加記録は既定で最大 5,000 件（`JOIN_RECORD_MAX`）。
-  超えた場合は退出済みの古い記録から削除します。
-- **保持期間**: `JOIN_RECORD_RETENTION_DAYS` を設定すると、それより
-  古い参加記録を保存時に削除します。未設定の場合は期間では削除しません。
-  運用開始時に、目的に見合った保持期間の設定を推奨します。
-- **個別削除**: Bot を停止した状態で
-  `npm run erase-user -- <guildId> <userId>` を実行すると、そのサーバーに
-  おけるそのユーザーの参加記録・招待者としての記録・専用リンク対応表を
-  削除します（Discord 上の招待リンク自体は消えないため、必要なら
-  サーバー設定から破棄してください）。
-- **周知**: 記録・通知を行うことは、サーバーのメンバーへ事前に
-  周知してください。通知先チャンネルは、見せてよい範囲のメンバーだけが
-  見られるチャンネルに設定してください。
-- 状態ファイルは運営者だけが読める場所に置き、バックアップにも同じ
-  保持・削除方針を適用してください。
+## Personal data retention and deletion
 
-## 環境変数
+This bot stores, in a state file (default `data/state.json`), the user IDs of
+members who joined and of their inviters, the invite codes used, join/leave
+timestamps, and the personal-link mapping. It does not store message content.
 
-| 変数                         | 必須 | 内容                                                                        |
-| ---------------------------- | ---- | --------------------------------------------------------------------------- |
-| `DISCORD_TOKEN`              | ○    | Bot のトークン                                                              |
-| `CLIENT_ID`                  | ○    | アプリケーションのクライアント ID（17〜20桁の数字）                         |
-| `GUILD_MEMBERS_INTENT`       | ○    | 特権インテント Server Members Intent の明示 opt-in。`on` でないと起動しない |
-| `GUILD_ID`                   | －   | 指定したギルドにだけコマンドを即時登録（開発用）                            |
-| `STATE_PATH`                 | －   | 状態ファイルの保存先。既定は `data/state.json`                              |
-| `LOG_LEVEL`                  | －   | `debug` / `info` / `warn` / `error`（既定 `info`）                          |
-| `JOIN_RECORD_MAX`            | －   | 参加記録の保持上限件数（既定 5000）                                         |
-| `JOIN_RECORD_RETENTION_DAYS` | －   | 参加記録の保持日数。未設定なら期間では削除しない                            |
+- **Record cap**: join records are kept up to 5,000 by default
+  (`JOIN_RECORD_MAX`). When exceeded, the oldest records of members who have
+  already left are deleted first.
+- **Retention period**: set `JOIN_RECORD_RETENTION_DAYS` to delete join
+  records older than that many days on save. If unset, records are not
+  deleted by age. Setting a retention period that fits your purpose is
+  recommended when you start operating the bot.
+- **Per-user deletion**: with the bot stopped, run
+  `npm run erase-user -- <guildId> <userId>` to delete that user's join
+  records, inviter records, and personal-link mapping in that server. (The
+  invite link itself on Discord is not removed; revoke it from the server
+  settings if needed.)
+- **Disclosure**: let server members know in advance that joins are recorded
+  and announced, and set the notification channel to one only the intended
+  audience can see.
+- Keep the state file somewhere only the operator can read, and apply the
+  same retention/deletion policy to backups.
 
-未知の `DISCORD_*` / `CLIENT_*` / `GUILD_*` / `STATE_*` / `LOG_*` /
-`JOIN_*` 変数はタイプミスとして起動時にエラーになります。
+## Environment variables
 
-## クイックスタート
+| Variable                     | Required | Description                                                                                          |
+| ---------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`              | Yes      | Bot token                                                                                            |
+| `CLIENT_ID`                  | Yes      | Application client ID (17-20 digit number)                                                           |
+| `GUILD_MEMBERS_INTENT`       | Yes      | Explicit opt-in for the privileged Server Members Intent. The bot will not start unless this is `on` |
+| `GUILD_ID`                   | No       | Register commands instantly to this guild only (development)                                         |
+| `STATE_PATH`                 | No       | State file path. Default `data/state.json`                                                           |
+| `LOG_LEVEL`                  | No       | `debug` / `info` / `warn` / `error` (default `info`)                                                 |
+| `JOIN_RECORD_MAX`            | No       | Join record cap (default 5000)                                                                       |
+| `JOIN_RECORD_RETENTION_DAYS` | No       | Join record retention in days. Unset = no age-based deletion                                         |
 
-Node.js 22.9 以上が必要です（`--env-file-if-exists` を使うため）。
+Unknown `DISCORD_*` / `CLIENT_*` / `GUILD_*` / `STATE_*` / `LOG_*` /
+`JOIN_*` variables are treated as typos and cause a startup error.
 
-1. Discord Developer Portal でアプリケーションを作成し、Bot を追加する。
-2. Bot の設定で **SERVER MEMBERS INTENT** を有効にする（参加・退出の
-   検知に必要）。MESSAGE CONTENT INTENT は不要。
-3. 招待 URL（OAuth2 → URL Generator）でスコープ `bot` と
-   `applications.commands` を選び、Bot 権限として
+## Quick start
+
+Node.js 22.9 or later is required (for `--env-file-if-exists`).
+
+1. Create an application in the Discord Developer Portal and add a bot.
+2. Enable **SERVER MEMBERS INTENT** in the bot settings (needed to detect
+   joins/leaves). MESSAGE CONTENT INTENT is not needed.
+3. In the invite URL generator (OAuth2 → URL Generator), select the `bot`
+   and `applications.commands` scopes and grant the bot permissions
    **Create Instant Invite / Manage Invites / View Channel /
-   Send Messages / Embed Links** を付けてサーバーへ招待する。
-   必要 Intent は `Guilds` / `GuildMembers`（特権）/ `GuildInvites` です。
-4. 設定して起動する:
+   Send Messages / Embed Links**, then invite it to your server.
+   Required intents: `Guilds` / `GuildMembers` (privileged) /
+   `GuildInvites`.
+4. Configure and start:
 
 ```bash
-cp .env.example .env   # DISCORD_TOKEN / CLIENT_ID を埋め、GUILD_MEMBERS_INTENT=on を確認
+cp .env.example .env   # fill in DISCORD_TOKEN / CLIENT_ID, check GUILD_MEMBERS_INTENT=on
 npm ci
 npm run build
 npm start
 ```
 
-コマンドは起動時に自動登録されます（登録だけ先に行う場合は
-`npm run deploy`）。トークンが無い状態、または
-`GUILD_MEMBERS_INTENT=on` が無い状態で起動すると、設定エラーを表示して
-何も送信せずに終了します。
+Commands are registered automatically at startup (run `npm run deploy` to
+register them ahead of time). Starting without a token, or without
+`GUILD_MEMBERS_INTENT=on`, prints a configuration error and exits without
+sending anything.
 
-## 常駐（任意）
+## Running as a service (optional)
 
-- pm2: `pm2 start deploy/ecosystem.config.cjs` のあと `pm2 save`
-- systemd: [deploy/invite-tracker-bot.service](deploy/invite-tracker-bot.service)
-  を環境に合わせて編集して配置
+- pm2: `pm2 start deploy/ecosystem.config.cjs`, then `pm2 save`
+- systemd: adapt [deploy/invite-tracker-bot.service](deploy/invite-tracker-bot.service)
+  to your environment and install it
 
-READY ウォッチドッグが停滞を検知してプロセスを終了するため、
-自動再起動するスーパーバイザでの常駐を前提としています。
+A READY watchdog terminates the process when it detects a stall, so running
+under an auto-restarting supervisor is assumed.
 
-## 開発
+## Development
 
 ```bash
 npm ci
 npm run typecheck
-npm test          # ビルド + 単体テスト（判定・集計・ストア・保持/削除・パリティ等）
-npm run check     # レイヤー境界 + 公開前スキャン
+npm test          # build + unit tests (detection, aggregation, store, retention/deletion, parity, etc.)
+npm run check     # layer boundaries + public-readiness scan
 ```
 
-構成: `src/config`（環境変数）/ `src/platform`（状態ストア・ログ等）/
-`src/domain`（招待判定・集計の純ロジック）/ `src/discord`（コマンド・
-パネル・通知。discord.js を import するのはこの層とエントリポイントだけ）。
+Layout: `src/config` (environment variables) / `src/platform` (state store,
+logging, etc.) / `src/domain` (pure invite detection/aggregation logic) /
+`src/discord` (commands, panels, notifications; only this layer and the entry
+points import discord.js).
 
-## 既存環境からの移行
+## Migrating from an existing deployment
 
-- **`GUILD_MEMBERS_INTENT=on` の追加が必須です**（特権インテントの
-  明示 opt-in 化）。Developer Portal 側の有効化は従来どおり必要です。
-- `data/state.json` は形式変更なしでそのまま使えます。移行時は Bot を
-  停止してからファイルをコピーしてください。
-- 保持方針を見直す場合は `JOIN_RECORD_RETENTION_DAYS` の設定を検討して
-  ください（設定すると次回保存時に古い記録が削除されます）。
-- Node.js 22.9 以上が必要です（従来は 20 以上）。
+- **Adding `GUILD_MEMBERS_INTENT=on` is required** (the privileged intent is
+  now an explicit opt-in). Enabling it in the Developer Portal is still
+  required as before.
+- `data/state.json` can be used as-is with no format change. Stop the bot
+  before copying the file when migrating.
+- Consider setting `JOIN_RECORD_RETENTION_DAYS` when reviewing your
+  retention policy (old records are deleted on the next save after setting
+  it).
+- Node.js 22.9 or later is required (previously 20 or later).
 
-## 仕様メモ
+## Specification notes
 
-- 招待者の判定は「参加前後で使用回数が増えた招待リンク」を探す方式です。
-  Bot の起動直後や、Bot が見ていない間に作って使われたリンク、
-  サーバーのバニティ URL などは判定できず、その場合は招待者「不明」
-  として記録されます。
-- 複数の招待リンクが同時に使われた場合は、増加分が最も大きい
-  リンクを採用します（厳密な特定ができない場合の次善策）。
-- プレゼンスは1分サイクル表示（起動経過時間と現在時刻 JST の交互表示）です。
+- The inviter is identified by finding the invite link whose use count
+  increased across the join. Links created and used while the bot was not
+  watching (e.g. right after startup), vanity URLs, and similar cases cannot
+  be identified and are recorded with inviter "unknown".
+- If several invite links were used at the same time, the link with the
+  largest increase is chosen (a best-effort fallback when exact
+  identification is impossible).
+- Presence cycles every minute, alternating between uptime and the current
+  time (JST).
 
-## ライセンス
+## License
 
-MIT（[LICENSE](LICENSE)）。
+MIT ([LICENSE](LICENSE)).

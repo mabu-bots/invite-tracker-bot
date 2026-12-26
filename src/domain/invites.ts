@@ -157,3 +157,57 @@ export function latestJoinFor(
   }
   return latest;
 }
+
+// ⚠️ 参加時の注意表示（表示のみ、集計には影響させない）
+// 📝 類似プロジェクト Invite Tracker の fake invite 判定（新規
+// アカウント・自己招待・再参加）の考え方を参考に、運営が確認する
+// 目安として参加通知へ添える。不正の断定ではなく、根拠（アカウント
+// 作成からの日数・前回の参加記録など）を併記して誤検出時に運営が
+// 判断できる形にする。実績集計（computeStats / computeRanking）は
+// 従来どおり全参加を数え、注意表示で除外しない。
+
+// 📌 新規アカウントとみなす作成からの日数（未満で注意表示）
+export const NEW_ACCOUNT_DAYS = 7;
+
+export type JoinCaution =
+  // 🆕 作成から間もないアカウント
+  | { kind: "new_account"; accountAgeDays: number }
+  // 🪞 自分の招待リンクで参加した
+  | { kind: "self_invite" }
+  // 🔁 以前に参加記録がある（再参加の可能性）
+  | { kind: "rejoin"; priorJoinedAt: number; priorLeftAt: number | null };
+
+// 📌 参加1件について注意表示の材料を集める。priorJoins は今回の参加を
+// 記録する前の、そのサーバーでの同じメンバーの過去の参加記録
+export function assessJoinCautions(args: {
+  memberId: string;
+  inviterId: string | null;
+  // 📅 アカウント作成時刻（ms）。不明なら null
+  accountCreatedAt: number | null;
+  joinedAt: number;
+  priorJoins: readonly JoinRecord[];
+}): JoinCaution[] {
+  const cautions: JoinCaution[] = [];
+  if (args.accountCreatedAt !== null) {
+    const ageMs = args.joinedAt - args.accountCreatedAt;
+    // ⚠️ 未来日時など異常値は注意表示の材料にしない
+    if (ageMs >= 0 && ageMs < NEW_ACCOUNT_DAYS * 24 * 60 * 60 * 1000) {
+      cautions.push({
+        kind: "new_account",
+        accountAgeDays: Math.floor(ageMs / (24 * 60 * 60 * 1000)),
+      });
+    }
+  }
+  if (args.inviterId !== null && args.inviterId === args.memberId) {
+    cautions.push({ kind: "self_invite" });
+  }
+  const prior = [...args.priorJoins].sort((a, b) => b.joinedAt - a.joinedAt)[0];
+  if (prior) {
+    cautions.push({
+      kind: "rejoin",
+      priorJoinedAt: prior.joinedAt,
+      priorLeftAt: prior.leftAt,
+    });
+  }
+  return cautions;
+}

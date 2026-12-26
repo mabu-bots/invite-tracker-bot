@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- 参加通知へアカウント作成日時と注意表示を追加: 作成から7日未満のアカウント・自分の招待リンクでの参加・以前に参加記録がある再参加を「確認の目安」として根拠（作成からの日数、前回の参加／退出日時）つきで添える。不正の断定ではなく運営確認用で、実績集計・ランキングには影響しない。アカウント作成日時は通知表示のみで保存しない。類似プロジェクト Invite Tracker の fake invite 判定の考え方を参考（出典: https://invite-tracker.com/en/features/invite-tracking 、#4）
+- バージョンを 1.3.0 へ
+
 - 依存関係の安定化機構を追加: CIで `npm run audit`（`npm audit --audit-level=high`）によりロックファイルの依存を監査し、Dependabotは週次でminor/patchをグループ化・majorは個別PRとし、更新・戻し手順をCONTRIBUTINGへ明記した
 
 - `/invite inviter` を追加: 記録済みの参加記録からメンバーの招待者・招待コード・参加日時・退出状態を照会できる（サーバー管理権限必須・本人だけに見える応答）。類似プロジェクト Invite Tracker の招待者照会の考え方を参考（出典: https://docs.invite-tracker.com/commands/general ）

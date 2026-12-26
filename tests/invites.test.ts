@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  assessJoinCautions,
   computeRanking,
   computeStats,
   findUsedInvite,
@@ -125,4 +126,65 @@ test("latestJoinFor: 最新の参加記録を返し、無ければ null", () => 
   const otherGuild = { ...join("m1", "inv3", null, "g2"), joinedAt: 3000 };
   assert.equal(latestJoinFor([old, newer, otherGuild], "g1", "m1")?.inviterId, "inv2");
   assert.equal(latestJoinFor([old], "g1", "nobody"), null);
+});
+
+// ⚠️ 注意表示（表示のみ・集計に影響しない）の判定
+const DAY = 24 * 60 * 60 * 1000;
+
+test("assessJoinCautions: 作成7日未満は新規アカウントとして日数付きで出す", () => {
+  const joinedAt = 100 * DAY;
+  assert.deepEqual(
+    assessJoinCautions({
+      memberId: "m1",
+      inviterId: "u1",
+      accountCreatedAt: joinedAt - 3 * DAY,
+      joinedAt,
+      priorJoins: [],
+    }),
+    [{ kind: "new_account", accountAgeDays: 3 }],
+  );
+  // 📌 ちょうど7日は対象外、作成日時不明・未来日時は材料にしない
+  for (const accountCreatedAt of [joinedAt - 7 * DAY, null, joinedAt + DAY]) {
+    assert.deepEqual(
+      assessJoinCautions({
+        memberId: "m1",
+        inviterId: "u1",
+        accountCreatedAt,
+        joinedAt,
+        priorJoins: [],
+      }),
+      [],
+    );
+  }
+});
+
+test("assessJoinCautions: 自己招待と再参加を根拠付きで出す", () => {
+  const prior = { ...join("m1", "u9", 2000), joinedAt: 1000 };
+  const older = { ...join("m1", "u8", 500), joinedAt: 100 };
+  assert.deepEqual(
+    assessJoinCautions({
+      memberId: "m1",
+      inviterId: "m1",
+      accountCreatedAt: null,
+      joinedAt: 100 * DAY,
+      priorJoins: [older, prior],
+    }),
+    [{ kind: "self_invite" }, { kind: "rejoin", priorJoinedAt: 1000, priorLeftAt: 2000 }],
+  );
+});
+
+test("assessJoinCautions: 通常参加は注意なしで、集計は従来どおり全件数える", () => {
+  const joins = [join("m1", "m1"), join("m2", "u1")];
+  assert.deepEqual(
+    assessJoinCautions({
+      memberId: "m2",
+      inviterId: "u1",
+      accountCreatedAt: 0,
+      joinedAt: 100 * DAY,
+      priorJoins: [],
+    }),
+    [],
+  );
+  // 📊 自己招待でも実績集計から除外しない（表示のみの方針）
+  assert.deepEqual(computeStats(joins, "g1", "m1"), { total: 1, active: 1, left: 0 });
 });

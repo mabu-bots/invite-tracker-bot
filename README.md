@@ -26,9 +26,16 @@ Note: the bot's user-facing messages are in Japanese.
   This covers not only links issued by the bot but also, as far as possible,
   invite links members created themselves or by other means.
 - **Join / leave / link-created notifications**: set a notification channel
-  with `/invite log` to be notified of member joins (with the inviter and
-  their cumulative record), leaves (with who invited them), and invite link
-  creation. Mentions are display-only and do not ping.
+  with `/invite log` to be notified of member joins (with the inviter, their
+  cumulative record, and the account creation date), leaves (with who
+  invited them), and invite link creation. Mentions are display-only and
+  do not ping.
+- **Join cautions**: joins from accounts created less than 7 days ago,
+  joins through one's own invite link, and rejoins with a prior join record
+  are annotated in the join notification as a review aid with the underlying
+  evidence (account age, previous join/leave times). This is not a verdict
+  of abuse and does not affect stats or ranking. The account creation date
+  is shown in the notification only and is not stored.
 - **Stats and ranking**: `/invite stats` shows personal invite stats
   (total / still present / left); `/invite ranking` shows the server invite
   ranking.

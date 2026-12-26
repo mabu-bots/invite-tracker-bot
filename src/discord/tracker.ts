@@ -14,6 +14,7 @@ import type {
 } from "discord.js";
 import { inviteCreatedEmbed, joinEmbed, leaveEmbed } from "./embeds.js";
 import {
+  assessJoinCautions,
   findUsedInvite,
   inviteCreatedNotice,
   resolveInviterId,
@@ -83,13 +84,23 @@ export class InviteTracker {
     }
 
     const inviterId = used ? resolveInviterId(used, this.store.linksForGuild(guild.id)) : null;
+    const joinedAt = Date.now();
+    // ⚠️ 注意表示の材料は今回の参加を記録する前に集める（自分の記録を
+    // 「前回の参加」と誤判定しないため）。表示のみで集計には影響しない
+    const cautions = assessJoinCautions({
+      memberId: member.id,
+      inviterId,
+      accountCreatedAt: member.user.createdTimestamp ?? null,
+      joinedAt,
+      priorJoins: this.store.joinsForGuild(guild.id).filter((j) => j.memberId === member.id),
+    });
     const join: JoinRecord = {
       id: randomUUID(),
       guildId: guild.id,
       memberId: member.id,
       code: used?.code ?? null,
       inviterId,
-      joinedAt: Date.now(),
+      joinedAt,
       leftAt: null,
     };
     this.store.recordJoin(join);
@@ -101,6 +112,8 @@ export class InviteTracker {
         code: join.code,
         stats: inviterId ? this.store.statsFor(guild.id, inviterId) : null,
         at: join.joinedAt,
+        accountCreatedAt: member.user.createdTimestamp ?? null,
+        cautions,
       }),
     );
   }

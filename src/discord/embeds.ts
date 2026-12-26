@@ -3,7 +3,13 @@
 // メンションは Embed 内の <@ID> 記法で出す（Embed 内メンションは
 // 通知を発火しないため、既定の allowedMentions 抑制と両立する）。
 import { EmbedBuilder } from "discord.js";
-import type { InviteStats, JoinRecord, LinkRecord, RankingEntry } from "../domain/invites.js";
+import type {
+  InviteStats,
+  JoinCaution,
+  JoinRecord,
+  LinkRecord,
+  RankingEntry,
+} from "../domain/invites.js";
 
 // 🤖 ⏰ Unix 秒への変換（Discord の相対時刻記法 <t:...> 用）
 function unixSeconds(ms: number): number {
@@ -47,13 +53,35 @@ export function inviteCreatedEmbed(args: {
     .setTimestamp(new Date(args.at));
 }
 
-// 📥 参加通知。誰が・誰の招待で・どのリンクから来たかを知らせる
+// ⚠️ 注意表示1件の文面。断定せず、運営が確認できる根拠を併記する
+function cautionLine(caution: JoinCaution): string {
+  switch (caution.kind) {
+    case "new_account":
+      return `🆕 アカウント作成から ${caution.accountAgeDays} 日です`;
+    case "self_invite":
+      return "🪞 自分の招待リンクで参加しています";
+    case "rejoin": {
+      const left =
+        caution.priorLeftAt !== null
+          ? `、前回の退出 <t:${unixSeconds(caution.priorLeftAt)}:R>`
+          : "、前回の退出記録なし";
+      return `🔁 以前に参加記録があります（前回の参加 <t:${unixSeconds(caution.priorJoinedAt)}:R>${left}）`;
+    }
+  }
+}
+
+// 📥 参加通知。誰が・誰の招待で・どのリンクから来たかを知らせる。
+// アカウント作成日時と注意表示（あれば）は運営の確認材料として添える
 export function joinEmbed(args: {
   memberId: string;
   inviterId: string | null;
   code: string | null;
   stats: InviteStats | null;
   at: number;
+  // 📅 アカウント作成時刻（ms）。不明なら null で欄を出さない
+  accountCreatedAt?: number | null;
+  // ⚠️ 注意表示の材料。空・未指定なら欄を出さない
+  cautions?: readonly JoinCaution[];
 }): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setColor(0x57f287)
@@ -74,6 +102,21 @@ export function joinEmbed(args: {
       },
     )
     .setTimestamp(new Date(args.at));
+  if (args.accountCreatedAt != null) {
+    embed.addFields({
+      name: "アカウント作成日時",
+      value: `<t:${unixSeconds(args.accountCreatedAt)}:F>（<t:${unixSeconds(args.accountCreatedAt)}:R>）`,
+      inline: true,
+    });
+  }
+  if (args.cautions && args.cautions.length > 0) {
+    embed.addFields({
+      name: "⚠️ 確認の目安",
+      value:
+        args.cautions.map(cautionLine).join("\n") +
+        "\n※ 不正とは限りません。運営確認用の目安です（実績集計には影響しません）。",
+    });
+  }
   if (args.inviterId && args.stats) {
     embed.addFields({
       name: "招待者の実績",

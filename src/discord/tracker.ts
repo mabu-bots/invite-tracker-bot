@@ -12,7 +12,7 @@ import type {
   Invite,
   PartialGuildMember,
 } from "discord.js";
-import { inviteCreatedEmbed, joinEmbed, leaveEmbed } from "./embeds.js";
+import { inviteCreatedEmbed, inviteDeletedEmbed, joinEmbed, leaveEmbed } from "./embeds.js";
 import {
   assessJoinCautions,
   findUsedInvite,
@@ -69,6 +69,8 @@ export class InviteTracker {
 
   // 📥 メンバー参加: 使われたリンクを判定して記録し、通知する
   async handleMemberAdd(member: GuildMember): Promise<void> {
+    // 🤖 Bot の参加は招待実績に数えない（記録も通知もしない）
+    if (member.user.bot) return;
     const guild = member.guild;
     const before = this.store.snapshotFor(guild.id);
     let used: InviteSnapshotEntry | null = null;
@@ -120,6 +122,7 @@ export class InviteTracker {
 
   // 📤 メンバー退出: 参加記録を閉じて通知する
   async handleMemberRemove(member: GuildMember | PartialGuildMember): Promise<void> {
+    if (member.user?.bot) return;
     const at = Date.now();
     const closed = this.store.markLeft(member.guild.id, member.id, at);
     await this.notify(
@@ -152,18 +155,41 @@ export class InviteTracker {
         viaBot: false,
         code: invite.code,
         channelId: entry.channelId,
+        guildId: invite.guild.id,
+        channelName: entry.channelId
+          ? ((this.client.channels.cache.get(entry.channelId) as { name?: string } | undefined)
+              ?.name ?? null)
+          : null,
         at: Date.now(),
       }),
     );
   }
 
-  // 🗑️ 招待リンクが消されたらスナップショットと対応表から落とす
-  handleInviteDelete(invite: Invite): void {
+  // 🗑️ 招待リンクが消されたらスナップショットと対応表から落とし、通知する
+  async handleInviteDelete(invite: Invite): Promise<void> {
     if (!invite.guild) return;
     const snapshot = this.store.snapshotFor(invite.guild.id);
+    const known = snapshot.get(invite.code);
     snapshot.delete(invite.code);
     this.store.setSnapshot(invite.guild.id, snapshot);
     this.store.removeLink(invite.code);
+    // 📝 Bot 起動前からある等、把握していないリンクの削除は通知しない
+    // （同期で消えた分の誤通知を防ぐ）
+    if (!known) return;
+    const channelId = invite.channelId ?? known.channelId;
+    await this.notify(
+      invite.guild.id,
+      inviteDeletedEmbed({
+        code: invite.code,
+        channelId,
+        guildId: invite.guild.id,
+        channelName: channelId
+          ? ((this.client.channels.cache.get(channelId) as { name?: string } | undefined)?.name ??
+            null)
+          : null,
+        at: Date.now(),
+      }),
+    );
   }
 
   // 🎫 コマンドで新しいリンクを作ったときにスナップショットへ足し、
@@ -182,6 +208,11 @@ export class InviteTracker {
         viaBot: true,
         code: invite.code,
         channelId: entry.channelId,
+        guildId: invite.guild.id,
+        channelName: entry.channelId
+          ? ((this.client.channels.cache.get(entry.channelId) as { name?: string } | undefined)
+              ?.name ?? null)
+          : null,
         at: Date.now(),
       }),
     );

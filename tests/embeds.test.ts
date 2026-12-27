@@ -41,3 +41,17 @@ test("joinEmbed: 材料が無ければ作成日時・注意表示の欄を出さ
   assert.ok(!names.includes("アカウント作成日時"));
   assert.ok(!names.some((n) => n.includes("確認の目安")));
 });
+
+test("joinEmbed: 招待コードはマスク表示で全文を出さない", () => {
+  const embed = joinEmbed({
+    memberId: "m1",
+    inviterId: "u1",
+    code: "abcdef",
+    stats: null,
+    at: 100_000_000_000,
+  }).toJSON();
+  const text = JSON.stringify(embed);
+  assert.match(text, /ab\*\*\*/);
+  assert.doesNotMatch(text, /abcdef/);
+  assert.doesNotMatch(text, /discord\.gg/);
+});

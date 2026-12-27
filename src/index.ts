@@ -91,8 +91,12 @@ client.on(Events.InviteCreate, async (invite) => {
     logger.error("招待リンク作成の処理でエラーが発生しました:", err);
   }
 });
-client.on(Events.InviteDelete, (invite) => {
-  tracker.handleInviteDelete(invite);
+client.on(Events.InviteDelete, async (invite) => {
+  try {
+    await tracker.handleInviteDelete(invite);
+  } catch (err) {
+    logger.error("招待リンク削除の処理でエラーが発生しました:", err);
+  }
 });
 
 // 📥📤 メンバーの参加・退出

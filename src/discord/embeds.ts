@@ -21,6 +21,20 @@ export function inviteUrl(code: string): string {
   return `https://discord.gg/${code}`;
 }
 
+// 🔒 ログ表示用のマスク（そのままでは参加に使えない形。先頭2文字だけ
+// 残して運営が対象を照合できるようにする）
+export function maskInviteCode(code: string): string {
+  if (code.length <= 2) return "***";
+  return `${code.slice(0, 2)}***`;
+}
+
+// 💬 チャンネル表示（平文名＋URLリンク。メンションは見られない人に
+// 名前が伝わらないため使わない）
+export function channelLabel(guildId: string, channelId: string, name?: string | null): string {
+  const label = name ? `#${name.replace(/[\[\]()<>`]/g, "")}` : "チャンネル";
+  return `[${label}](https://discord.com/channels/${guildId}/${channelId})`;
+}
+
 // 🔗 招待リンク作成の通知。誰が・どのリンクを・どこ宛てに作ったか
 export function inviteCreatedEmbed(args: {
   userId: string;
@@ -28,6 +42,9 @@ export function inviteCreatedEmbed(args: {
   viaBot: boolean;
   code: string;
   channelId: string | null;
+  // 💬 招待先の平文表示用（サーバーIDとチャンネル名）
+  guildId?: string;
+  channelName?: string | null;
   at: number;
 }): EmbedBuilder {
   return new EmbedBuilder()
@@ -40,13 +57,17 @@ export function inviteCreatedEmbed(args: {
         inline: true,
       },
       {
-        name: "招待リンク",
-        value: `[${args.code}](${inviteUrl(args.code)})`,
+        // 🔒 ログへはコード全文を出さない（見た人がそのまま参加できてしまう）
+        name: "招待コード",
+        value: `\`${maskInviteCode(args.code)}\``,
         inline: true,
       },
       {
         name: "招待先",
-        value: args.channelId ? `<#${args.channelId}>` : "不明",
+        value:
+          args.channelId && args.guildId
+            ? channelLabel(args.guildId, args.channelId, args.channelName)
+            : "不明",
         inline: true,
       },
     )
@@ -94,10 +115,8 @@ export function joinEmbed(args: {
         inline: true,
       },
       {
-        name: "招待リンク",
-        value: args.code
-          ? `[${args.code}](${inviteUrl(args.code)})`
-          : "不明（判定できませんでした）",
+        name: "招待コード",
+        value: args.code ? `\`${maskInviteCode(args.code)}\`` : "不明（判定できませんでした）",
         inline: true,
       },
     )
@@ -245,4 +264,38 @@ export function inviterEmbed(args: { memberId: string; join: JoinRecord | null }
     },
   );
   return embed;
+}
+
+// 🗑️ 招待リンク削除の通知（手動削除のほか、使用上限到達・期限切れでも
+// 発火するため、その旨を添える。コードはマスク表示）
+export function inviteDeletedEmbed(args: {
+  code: string;
+  channelId: string | null;
+  guildId?: string;
+  channelName?: string | null;
+  at: number;
+}): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(0x95a5a6)
+    .setTitle("🗑️ 招待リンクが削除されました")
+    .addFields(
+      {
+        name: "招待コード",
+        value: `\`${maskInviteCode(args.code)}\``,
+        inline: true,
+      },
+      {
+        name: "招待先",
+        value:
+          args.channelId && args.guildId
+            ? channelLabel(args.guildId, args.channelId, args.channelName)
+            : "不明",
+        inline: true,
+      },
+      {
+        name: "備考",
+        value: "手動削除のほか、使用上限到達・期限切れでもこの通知が出ます。",
+      },
+    )
+    .setTimestamp(new Date(args.at));
 }

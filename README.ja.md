@@ -125,6 +125,10 @@ npm start
 - pm2: `pm2 start deploy/ecosystem.config.cjs` のあと `pm2 save`
 - systemd: [deploy/invite-tracker-bot.service](deploy/invite-tracker-bot.service)
   を環境に合わせて編集して配置
+- Docker: `Dockerfile`（node:24-slim、マルチステージ、非 root 実行）と
+  [compose.example.yaml](compose.example.yaml) を用意しています。秘密値は
+  イメージへ焼かず `env_file` で渡し、`data/` をバインドマウントして
+  状態ファイルを保持します。ポート公開はありません
 
 READY ウォッチドッグが停滞を検知してプロセスを終了するため、
 自動再起動するスーパーバイザでの常駐を前提としています。

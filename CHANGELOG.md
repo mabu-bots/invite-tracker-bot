@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Docker 対応を追加: `Dockerfile`（node:24-slim を digest 固定、マルチステージ、非 root 実行、秘密値はイメージへ焼かない）、`.dockerignore`、汎用形の `compose.example.yaml`（`env_file`＋`data/` バインドマウント、ポート公開なし、メモリ上限 256MB、ログ 10MB×3）
+
 - 参加通知へアカウント作成日時と注意表示を追加: 作成から7日未満のアカウント・自分の招待リンクでの参加・以前に参加記録がある再参加を「確認の目安」として根拠（作成からの日数、前回の参加／退出日時）つきで添える。不正の断定ではなく運営確認用で、実績集計・ランキングには影響しない。アカウント作成日時は通知表示のみで保存しない。類似プロジェクト Invite Tracker の fake invite 判定の考え方を参考（出典: https://invite-tracker.com/en/features/invite-tracking 、#4）
 - バージョンを 1.3.0 へ
 

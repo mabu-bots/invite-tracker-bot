@@ -131,6 +131,10 @@ sending anything.
 - pm2: `pm2 start deploy/ecosystem.config.cjs`, then `pm2 save`
 - systemd: adapt [deploy/invite-tracker-bot.service](deploy/invite-tracker-bot.service)
   to your environment and install it
+- Docker: a `Dockerfile` (node:24-slim, multi-stage, non-root) and
+  [compose.example.yaml](compose.example.yaml) are provided. Secrets are
+  passed via `env_file` (never baked into the image), `data/` is
+  bind-mounted to keep the state file, and no ports are published
 
 A READY watchdog terminates the process when it detects a stall, so running
 under an auto-restarting supervisor is assumed.

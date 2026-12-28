@@ -21,7 +21,7 @@
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
-    "discord.js": "^14.25.1"
+    "discord.js": "^14.29.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -13,7 +13,7 @@ export interface CommandRegistrar {
 // 🧩 登録結果の記録先
 export interface RegisterCommandsLogger {
   info: (message: string) => void;
-  error: (message: string, error: unknown) => void;
+  warn: (message: string, error: unknown) => void;
 }
 
 // 📌 登録結果（成功・失敗したギルド一覧）
@@ -43,7 +43,7 @@ export async function registerCommands(
     } catch (err) {
       // ⚠️ 未参加ギルド等への登録失敗で起動を止めない
       failedGuildIds.push(guildId);
-      logger.error(
+      logger.warn(
         `コマンドをギルド ${guildId} に登録できませんでした（未参加の可能性。参加時に再登録します）:`,
         err,
       );

@@ -22,7 +22,7 @@ try {
     },
     {
       info: (message) => console.log(message),
-      error: (message, error) => console.error(message, error),
+      warn: (message, error) => console.error(message, error),
     },
   );
   // ⚠️ 手動実行では、登録できなかったギルドがあれば失敗として知らせる

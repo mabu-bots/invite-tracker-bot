@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerCommands } from "../src/discord/register-commands.js";
 
-function silentLogger(): { info: () => void; error: () => void } {
-  return { info: () => undefined, error: () => undefined };
+function silentLogger(): { info: () => void; warn: () => void } {
+  return { info: () => undefined, warn: () => undefined };
 }
 
 test("指定した各ギルドへ登録する", async () => {
@@ -28,7 +28,7 @@ test("指定した各ギルドへ登録する", async () => {
 
 test("未参加ギルドへの登録失敗で止まらず、残りのギルドへ登録する", async () => {
   const put: string[] = [];
-  const errors: string[] = [];
+  const warnings: string[] = [];
   const result = await registerCommands(
     ["111111111111111111", "222222222222222222", "333333333333333333"],
     {
@@ -38,11 +38,11 @@ test("未参加ギルドへの登録失敗で止まらず、残りのギルド�
       },
       putGlobalCommands: async () => undefined,
     },
-    { info: () => undefined, error: (message) => errors.push(message) },
+    { info: () => undefined, warn: (message) => warnings.push(message) },
   );
   assert.deepEqual(put, ["111111111111111111", "333333333333333333"]);
   assert.deepEqual(result.failedGuildIds, ["222222222222222222"]);
-  assert.equal(errors.length, 1);
+  assert.equal(warnings.length, 1);
 });
 
 test("ギルド未指定ならグローバル登録し、失敗は呼び出し側へ投げる", async () => {

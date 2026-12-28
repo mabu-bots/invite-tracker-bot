@@ -85,3 +85,43 @@ test("eraseUser は本人の参加・招待者としての記録・専用リン�
     cleanup();
   }
 });
+
+// 🧪 ギルド別上限: 他ギルドの記録で本番側が押し出されないこと
+test("保持上限はギルドごとに効き、他ギルドの記録を押し出さない", () => {
+  const { store, cleanup } = tmpStore({ joinRecordMax: 2 });
+  try {
+    const guildA = "111111111111111111";
+    const guildB = "222222222222222222";
+    const rec = (id: string, guildId: string, joinedAt: number, leftAt: number | null = null) => ({
+      id,
+      guildId,
+      memberId: "333333333333333333",
+      code: "abc",
+      inviterId: null,
+      joinedAt,
+      leftAt,
+    });
+    store.recordJoin(rec("a1", guildA, 1000));
+    store.recordJoin(rec("a2", guildA, 2000));
+    // 💡 ギルドBで上限を超えても、ギルドAの2件は残る
+    store.recordJoin(rec("b1", guildB, 3000));
+    store.recordJoin(rec("b2", guildB, 4000));
+    store.recordJoin(rec("b3", guildB, 5000));
+    assert.deepEqual(store.data.joins.map((j) => j.id).sort(), ["a1", "a2", "b2", "b3"]);
+    // 💡 ギルドAで超えた分は、退出済みの古い記録から間引かれる
+    store.recordJoin(rec("a3", guildA, 6000));
+    assert.deepEqual(
+      store.joinsForGuild(guildA).map((j) => j.id),
+      ["a2", "a3"],
+    );
+    store.recordJoin(rec("a4", guildA, 7000, 8000));
+    store.recordJoin(rec("a5", guildA, 9000));
+    // 💡 退出済み a4 は在籍中の a3 より新しいが、先に間引かれる
+    assert.deepEqual(
+      store.joinsForGuild(guildA).map((j) => j.id),
+      ["a3", "a5"],
+    );
+  } finally {
+    cleanup();
+  }
+});

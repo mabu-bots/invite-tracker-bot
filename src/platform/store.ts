@@ -34,11 +34,11 @@ export function emptyState(): State {
   return { links: [], joins: [], snapshots: {}, settings: {} };
 }
 
-// 🗑️ 参加記録の保持上限の既定値（超えたら退出済みの古いものから間引く）
+// 🗑️ ギルドごとの参加記録の保持上限の既定値（超えたら退出済みの古いものから間引く）
 export const JOINS_CAP = 5000;
 
 export interface StoreOptions {
-  // 📝 参加記録の保持上限 (既定 5000)
+  // 📝 ギルドごとの参加記録の保持上限 (既定 5000)
   joinRecordMax?: number;
   // 📁 この日数より古い参加記録を保存時に削除する。null/未指定 = 期間では消さない
   joinRecordRetentionDays?: number | null;
@@ -110,31 +110,33 @@ export class Store {
     renameSync(tmpPath, this.path);
   }
 
-  // 🗑️ 参加記録が上限を超えたら、退出済みの古い記録から間引く
+  // 🗑️ 参加記録がギルドごとの上限を超えたら、そのギルドの退出済みの
+  // 古い記録から間引く。他ギルドの記録は押し出されない
   private trimJoins(): void {
     if (this.joinRecordRetentionDays !== null) {
       const cutoff = this.now() - this.joinRecordRetentionDays * 24 * 60 * 60 * 1000;
       this.state.joins = this.state.joins.filter((j) => j.joinedAt >= cutoff);
     }
-    if (this.state.joins.length <= this.joinRecordMax) return;
-    const overflow = this.state.joins.length - this.joinRecordMax;
-    const droppable = [...this.state.joins]
-      .filter((j) => j.leftAt !== null)
-      .sort((a, b) => a.joinedAt - b.joinedAt)
-      .slice(0, overflow)
-      .map((j) => j.id);
-    const dropIds = new Set(
-      droppable.length >= overflow
-        ? droppable
-        : [
-            ...droppable,
-            ...[...this.state.joins]
-              .sort((a, b) => a.joinedAt - b.joinedAt)
-              .slice(0, overflow - droppable.length)
-              .map((j) => j.id),
-          ],
-    );
-    this.state.joins = this.state.joins.filter((j) => !dropIds.has(j.id));
+    const byGuild = new Map<string, JoinRecord[]>();
+    for (const join of this.state.joins) {
+      const list = byGuild.get(join.guildId) ?? [];
+      list.push(join);
+      byGuild.set(join.guildId, list);
+    }
+    const dropIds = new Set<string>();
+    for (const joins of byGuild.values()) {
+      if (joins.length <= this.joinRecordMax) continue;
+      const overflow = joins.length - this.joinRecordMax;
+      // 💡 退出済みの古い順を先に、足りなければ在籍中の古い順も対象にする
+      const candidates = [
+        ...joins.filter((j) => j.leftAt !== null).sort((a, b) => a.joinedAt - b.joinedAt),
+        ...joins.filter((j) => j.leftAt === null).sort((a, b) => a.joinedAt - b.joinedAt),
+      ];
+      for (const join of candidates.slice(0, overflow)) dropIds.add(join.id);
+    }
+    if (dropIds.size > 0) {
+      this.state.joins = this.state.joins.filter((j) => !dropIds.has(j.id));
+    }
   }
 
   // 🎫 招待リンク対応表の操作

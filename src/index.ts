@@ -55,11 +55,14 @@ client.on(Events.ShardError, (error) => {
 // 📤 コマンド登録（起動時に自動）
 async function registerCommands(): Promise<void> {
   const rest = new REST({ version: "10" }).setToken(config.token);
-  if (config.guildId) {
-    await rest.put(Routes.applicationGuildCommands(config.clientId, config.guildId), {
-      body: commandData,
-    });
-    logger.info(`コマンドをギルド ${config.guildId} に登録しました`);
+  if (config.guildIds.length > 0) {
+    // 📤 指定された各ギルドへ即時登録する（未指定ギルドには出ない）
+    for (const guildId of config.guildIds) {
+      await rest.put(Routes.applicationGuildCommands(config.clientId, guildId), {
+        body: commandData,
+      });
+      logger.info(`コマンドをギルド ${guildId} に登録しました`);
+    }
   } else {
     await rest.put(Routes.applicationCommands(config.clientId), { body: commandData });
     logger.info("コマンドをグローバルに登録しました");

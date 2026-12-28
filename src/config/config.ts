@@ -5,7 +5,9 @@ export type LogLevelName = "debug" | "info" | "warn" | "error";
 export interface Config {
   token: string;
   clientId: string;
-  // 🎨 Guild-scoped command registration when set; global otherwise.
+  // 🎨 コマンド登録先ギルド一覧。空ならグローバル登録する
+  guildIds: string[];
+  // 💡 後方互換用。guildIds の先頭、無ければ null
   guildId: string | null;
   statePath: string;
   logLevel: LogLevelName;
@@ -13,7 +15,7 @@ export interface Config {
   // needs to observe joins/leaves. Must be "on", and the intent must also be
   // enabled in the Discord Developer Portal.
   guildMembersIntent: boolean;
-  // 📌 Max join records kept (oldest left records pruned first).
+  // 📌 ギルドごとの参加記録の保持上限（退出済みの古い記録から間引く）
   joinRecordMax: number;
   // 📌 Drop join records older than this many days; null = keep (cap only).
   joinRecordRetentionDays: number | null;
@@ -23,6 +25,7 @@ export const KNOWN_ENV_KEYS = [
   "DISCORD_TOKEN",
   "CLIENT_ID",
   "GUILD_ID",
+  "GUILD_IDS",
   "STATE_PATH",
   "LOG_LEVEL",
   "GUILD_MEMBERS_INTENT",
@@ -70,6 +73,26 @@ function parsePositiveInt(name: string, value: string | undefined, fallback: num
   return n;
 }
 
+// ⚙️ GUILD_ID（単一・後方互換）と GUILD_IDS（カンマ区切り）を併用し、
+// 重複を除いたコマンド登録先ギルド一覧を作る。どちらも無ければ空
+// （＝グローバル登録）になる
+function parseGuildIds(env: NodeJS.ProcessEnv): string[] {
+  const ids: string[] = [];
+  const add = (name: string, raw: string): void => {
+    const value = raw.trim();
+    if (value === "") return;
+    if (!SNOWFLAKE.test(value)) {
+      throw new Error(`${name} はサーバー ID (17〜20桁の数字) で指定してください。`);
+    }
+    if (!ids.includes(value)) ids.push(value);
+  };
+  add("GUILD_ID", env.GUILD_ID ?? "");
+  for (const part of (env.GUILD_IDS ?? "").split(",")) {
+    add("GUILD_IDS", part);
+  }
+  return ids;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   checkUnknownKeys(env);
   const token = readRequired(env, "DISCORD_TOKEN");
@@ -77,10 +100,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!SNOWFLAKE.test(clientId)) {
     throw new Error("CLIENT_ID は Discord の Application ID (17〜20桁の数字) で指定してください。");
   }
-  const guildId = env.GUILD_ID?.trim() || null;
-  if (guildId !== null && !SNOWFLAKE.test(guildId)) {
-    throw new Error("GUILD_ID はサーバー ID (17〜20桁の数字) で指定してください。");
-  }
+  const guildIds = parseGuildIds(env);
   const logLevelRaw = (env.LOG_LEVEL ?? "info").trim().toLowerCase();
   if (!["debug", "info", "warn", "error"].includes(logLevelRaw)) {
     throw new Error(`LOG_LEVEL が不正です: "${env.LOG_LEVEL}" (debug/info/warn/error のいずれか)`);
@@ -96,7 +116,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     token,
     clientId,
-    guildId,
+    guildIds,
+    guildId: guildIds[0] ?? null,
     statePath: env.STATE_PATH?.trim() || "data/state.json",
     logLevel: logLevelRaw as LogLevelName,
     guildMembersIntent,

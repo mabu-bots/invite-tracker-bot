@@ -44,3 +44,39 @@ test("不正な保持値・LOG_LEVEL を弾く", () => {
   assert.throws(() => loadConfig({ ...BASE, JOIN_RECORD_RETENTION_DAYS: "-1" }), /正の整数/);
   assert.throws(() => loadConfig({ ...BASE, LOG_LEVEL: "verbose" }), /LOG_LEVEL/);
 });
+
+// 🧪 複数ギルド登録先の解析（GUILD_ID 後方互換・GUILD_IDS 併用）
+test("GUILD_ID 単一指定は従来どおり1件になる", () => {
+  const c = loadConfig({ ...BASE, GUILD_ID: "111111111111111111" });
+  assert.deepEqual(c.guildIds, ["111111111111111111"]);
+  assert.equal(c.guildId, "111111111111111111");
+});
+
+test("GUILD_IDS カンマ区切りで複数指定でき、空白と空要素を無視する", () => {
+  const c = loadConfig({
+    ...BASE,
+    GUILD_IDS: "111111111111111111, 222222222222222222,,333333333333333333,",
+  });
+  assert.deepEqual(c.guildIds, ["111111111111111111", "222222222222222222", "333333333333333333"]);
+  assert.equal(c.guildId, "111111111111111111");
+});
+
+test("GUILD_ID と GUILD_IDS を併用でき、重複は除かれる", () => {
+  const c = loadConfig({
+    ...BASE,
+    GUILD_ID: "111111111111111111",
+    GUILD_IDS: "222222222222222222,111111111111111111,222222222222222222",
+  });
+  assert.deepEqual(c.guildIds, ["111111111111111111", "222222222222222222"]);
+});
+
+test("どちらも未指定・空なら空一覧（グローバル登録）になる", () => {
+  assert.deepEqual(loadConfig({ ...BASE }).guildIds, []);
+  assert.deepEqual(loadConfig({ ...BASE, GUILD_ID: " ", GUILD_IDS: " , " }).guildIds, []);
+  assert.equal(loadConfig({ ...BASE }).guildId, null);
+});
+
+test("不正なギルド ID は GUILD_ID / GUILD_IDS とも弾く", () => {
+  assert.throws(() => loadConfig({ ...BASE, GUILD_ID: "abc" }), /GUILD_ID は/);
+  assert.throws(() => loadConfig({ ...BASE, GUILD_IDS: "111111111111111111,abc" }), /GUILD_IDS は/);
+});

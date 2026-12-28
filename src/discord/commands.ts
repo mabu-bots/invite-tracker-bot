@@ -72,7 +72,7 @@ export const commandBuilders = [
       sub
         .setName("log")
         .setDescription(
-          "参加・退出・リンク作成の通知先チャンネルを設定／確認します（サーバー管理権限が必要）",
+          "参加・退出・リンク作成・削除の通知先チャンネルを設定／確認します（サーバー管理権限が必要）",
         )
         .addChannelOption((opt) =>
           opt
@@ -85,7 +85,7 @@ export const commandBuilders = [
     .addSubcommand((sub) =>
       sub
         .setName("logoff")
-        .setDescription("参加・退出・リンク作成の通知を止めます（サーバー管理権限が必要）"),
+        .setDescription("参加・退出・リンク作成・削除の通知を止めます（サーバー管理権限が必要）"),
     )
     .addSubcommand((sub) =>
       sub
@@ -259,7 +259,7 @@ async function handleLog(
     await interaction.reply({
       content: current
         ? `現在の通知先は <#${current}> です。`
-        : "通知先は未設定です（参加・退出・リンク作成の通知は行われません）。`channel` オプションで設定できます。",
+        : "通知先は未設定です（参加・退出・リンク作成・削除の通知は行われません）。`channel` オプションで設定できます。",
       ephemeral: true,
     });
     return;
@@ -275,8 +275,21 @@ async function handleLog(
     return;
   }
   deps.store.setLogChannel(guild.id, channel.id);
+  // ⚠️ 全員が見られる通知先では、参加者の注意表示等が広く流れる
+  const everyone = guild.roles?.everyone;
+  const everyonePerms = everyone ? (fetched as { permissionsFor?: unknown }).permissionsFor : null;
+  const isPublic =
+    everyone &&
+    typeof everyonePerms === "function" &&
+    (everyonePerms as (r: typeof everyone) => { has: (f: bigint) => boolean } | null)
+      .call(fetched, everyone)
+      ?.has(PermissionFlagsBits.ViewChannel);
   await interaction.reply({
-    content: `通知先を <#${channel.id}> に設定しました。メンバーの参加・退出と招待リンクの作成がここへ通知されます。`,
+    content:
+      `通知先を <#${channel.id}> に設定しました。メンバーの参加・退出と招待リンクの作成・削除がここへ通知されます。` +
+      (isPublic
+        ? "\n⚠️ この通知先は全メンバーが見られます。参加時の確認の目安などが広く流れるため、運営だけが見られるチャンネルを推奨します。"
+        : ""),
     ephemeral: true,
   });
 }
@@ -296,7 +309,7 @@ async function handleLogoff(
   }
   deps.store.setLogChannel(guild.id, null);
   await interaction.reply({
-    content: "参加・退出・リンク作成の通知を止めました。",
+    content: "参加・退出・リンク作成・削除の通知を止めました。",
     ephemeral: true,
   });
 }

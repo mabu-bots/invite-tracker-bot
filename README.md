@@ -25,7 +25,7 @@ Note: the bot's user-facing messages are in Japanese.
 - **Usage records**: records who joined, through whose invite link, and when.
   This covers not only links issued by the bot but also, as far as possible,
   invite links members created themselves or by other means.
-- **Join / leave / link-created notifications**: set a notification channel
+- **Join / leave / link-created / link-deleted notifications**: set a notification channel
   with `/invite log` to be notified of member joins (with the inviter, their
   cumulative record, and the account creation date), leaves (with who
   invited them), and invite link creation. Mentions are display-only and
@@ -44,16 +44,16 @@ Note: the bot's user-facing messages are in Japanese.
 
 ## Commands
 
-| Command           | Description                                                         |
-| ----------------- | ------------------------------------------------------------------- |
-| `/invite create`  | Open your invite link panel (create/recreate via buttons)           |
-| `/invite stats`   | Show invite stats (use the `user` option for someone else)          |
-| `/invite ranking` | Show the invite ranking (top 10)                                    |
-| `/invite inviter` | Look up who invited a member (requires Manage Server, ephemeral)    |
-| `/invite recent`  | Show recent join records (requires Manage Server)                   |
-| `/invite log`     | Set/show the join/leave/link-created notification channel (admin)   |
-| `/invite logoff`  | Stop join/leave/link-created notifications (requires Manage Server) |
-| `/invite panel`   | Install an invite-issuing panel in the channel (requires admin)     |
+| Command           | Description                                                                      |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `/invite create`  | Open your invite link panel (create/recreate via buttons)                        |
+| `/invite stats`   | Show invite stats (use the `user` option for someone else)                       |
+| `/invite ranking` | Show the invite ranking (top 10)                                                 |
+| `/invite inviter` | Look up who invited a member (requires Manage Server, ephemeral)                 |
+| `/invite recent`  | Show recent join records (requires Manage Server)                                |
+| `/invite log`     | Set/show the join/leave/link-created/link-deleted notification channel (admin)   |
+| `/invite logoff`  | Stop join/leave/link-created/link-deleted notifications (requires Manage Server) |
+| `/invite panel`   | Install an invite-issuing panel in the channel (requires admin)                  |
 
 `/invite create` option: `channel` (optional; the channel the invite points
 to. Defaults to the channel where the command was run).

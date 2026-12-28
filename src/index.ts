@@ -12,6 +12,7 @@ import { installUnhandledHandlers, onShutdown } from "./platform/shutdown.js";
 import { startPresenceCycle } from "./discord/presence-cycle.js";
 import { Store } from "./platform/store.js";
 import { InviteTracker } from "./discord/tracker.js";
+import { registerCommands } from "./discord/register-commands.js";
 import { attachReadyWatchdog } from "./discord/watchdog.js";
 
 let config: Config;
@@ -52,21 +53,23 @@ client.on(Events.ShardError, (error) => {
   logger.error("Discord シャードでエラーが発生しました:", error);
 });
 
-// 📤 コマンド登録（起動時に自動）
-async function registerCommands(): Promise<void> {
+// 📤 コマンド登録（起動時に自動。未参加ギルドへの失敗では落とさない）
+async function registerAllCommands(guildIds: readonly string[]): Promise<void> {
   const rest = new REST({ version: "10" }).setToken(config.token);
-  if (config.guildIds.length > 0) {
-    // 📤 指定された各ギルドへ即時登録する（未指定ギルドには出ない）
-    for (const guildId of config.guildIds) {
-      await rest.put(Routes.applicationGuildCommands(config.clientId, guildId), {
-        body: commandData,
-      });
-      logger.info(`コマンドをギルド ${guildId} に登録しました`);
-    }
-  } else {
-    await rest.put(Routes.applicationCommands(config.clientId), { body: commandData });
-    logger.info("コマンドをグローバルに登録しました");
-  }
+  await registerCommands(
+    guildIds,
+    {
+      putGuildCommands: async (guildId) => {
+        await rest.put(Routes.applicationGuildCommands(config.clientId, guildId), {
+          body: commandData,
+        });
+      },
+      putGlobalCommands: async () => {
+        await rest.put(Routes.applicationCommands(config.clientId), { body: commandData });
+      },
+    },
+    logger,
+  );
 }
 
 // ✅ ログイン完了時の初期化
@@ -81,8 +84,13 @@ client.once(Events.ClientReady, async (readyClient) => {
   );
 });
 
-// 🏠 新しいサーバーへ招待されたら、そのサーバー分を同期する
+// 🏠 新しいサーバーへ招待されたら、そのサーバー分を同期する。
+// 登録先に指定されたギルドなら、コマンドもこの時点で登録し直す
+// （招待前の起動時登録は未参加のため失敗している場合がある）
 client.on(Events.GuildCreate, async (guild) => {
+  if (config.guildIds.includes(guild.id)) {
+    await registerAllCommands([guild.id]);
+  }
   await tracker.syncGuild(guild);
 });
 
@@ -179,7 +187,7 @@ onShutdown(async () => {
   await client.destroy();
 });
 try {
-  await registerCommands();
+  await registerAllCommands(config.guildIds);
   await client.login(config.token);
 } catch (e) {
   logger.error(

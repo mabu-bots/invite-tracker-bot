@@ -65,9 +65,10 @@ This bot stores, in a state file (default `data/state.json`), the user IDs of
 members who joined and of their inviters, the invite codes used, join/leave
 timestamps, and the personal-link mapping. It does not store message content.
 
-- **Record cap**: join records are kept up to 5,000 by default
-  (`JOIN_RECORD_MAX`). When exceeded, the oldest records of members who have
-  already left are deleted first.
+- **Record cap**: join records are kept up to 5,000 per guild by default
+  (`JOIN_RECORD_MAX`). When a guild exceeds the cap, that guild's oldest
+  records of members who have already left are deleted first; records of
+  other guilds are not pushed out.
 - **Retention period**: set `JOIN_RECORD_RETENTION_DAYS` to delete join
   records older than that many days on save. If unset, records are not
   deleted by age. Setting a retention period that fits your purpose is
@@ -85,16 +86,17 @@ timestamps, and the personal-link mapping. It does not store message content.
 
 ## Environment variables
 
-| Variable                     | Required | Description                                                                                          |
-| ---------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
-| `DISCORD_TOKEN`              | Yes      | Bot token                                                                                            |
-| `CLIENT_ID`                  | Yes      | Application client ID (17-20 digit number)                                                           |
-| `GUILD_MEMBERS_INTENT`       | Yes      | Explicit opt-in for the privileged Server Members Intent. The bot will not start unless this is `on` |
-| `GUILD_ID`                   | No       | Register commands instantly to this guild only (development)                                         |
-| `STATE_PATH`                 | No       | State file path. Default `data/state.json`                                                           |
-| `LOG_LEVEL`                  | No       | `debug` / `info` / `warn` / `error` (default `info`)                                                 |
-| `JOIN_RECORD_MAX`            | No       | Join record cap (default 5000)                                                                       |
-| `JOIN_RECORD_RETENTION_DAYS` | No       | Join record retention in days. Unset = no age-based deletion                                         |
+| Variable                     | Required | Description                                                                                                                                                                |
+| ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISCORD_TOKEN`              | Yes      | Bot token                                                                                                                                                                  |
+| `CLIENT_ID`                  | Yes      | Application client ID (17-20 digit number)                                                                                                                                 |
+| `GUILD_MEMBERS_INTENT`       | Yes      | Explicit opt-in for the privileged Server Members Intent. The bot will not start unless this is `on`                                                                       |
+| `GUILD_ID`                   | No       | Register commands instantly to this guild only (development)                                                                                                               |
+| `GUILD_IDS`                  | No       | Comma-separated guild IDs to register commands to instantly. Can be combined with `GUILD_ID` (duplicates are removed); if neither is set, commands are registered globally |
+| `STATE_PATH`                 | No       | State file path. Default `data/state.json`                                                                                                                                 |
+| `LOG_LEVEL`                  | No       | `debug` / `info` / `warn` / `error` (default `info`)                                                                                                                       |
+| `JOIN_RECORD_MAX`            | No       | Join record cap per guild (default 5000)                                                                                                                                   |
+| `JOIN_RECORD_RETENTION_DAYS` | No       | Join record retention in days. Unset = no age-based deletion                                                                                                               |
 
 Unknown `DISCORD_*` / `CLIENT_*` / `GUILD_*` / `STATE_*` / `LOG_*` /
 `JOIN_*` variables are treated as typos and cause a startup error.

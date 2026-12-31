@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- ドキュメントを日本語正本へ統一した: `CONTRIBUTING.md`・`SECURITY.md`・`docs/parity.md` は日本語版を正本ファイル名、英語版を `.en.md` とし、言語切替・参照リンクを更新した（旧 `.ja.md` は廃止）。英語のみだった `docs/parity.md` は日本語訳を新規作成した
+
 - READMEを日本語正本へ統一した: 日本語版を `README.md`、英語版を `README.en.md` とし、言語切替リンクを更新した（旧 `README.ja.md` は廃止）
 
 - 複数ギルドへのコマンド登録に対応: `GUILD_IDS`（カンマ区切り）を追加し、`GUILD_ID`（単一）と併用可（重複除去）、どちらも未指定なら従来どおりグローバル登録。各指定ギルドへ起動時・`npm run deploy` で登録する

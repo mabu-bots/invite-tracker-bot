@@ -6,9 +6,9 @@ A Discord bot that lets each member of a server generate their own personal
 invite link, and records and announces when that link is used.
 
 Design: [DESIGN.md](DESIGN.md) / Changelog: [CHANGELOG.md](CHANGELOG.md) /
-Parity notes: [docs/parity.md](docs/parity.md) /
-Contributing: [CONTRIBUTING.md](CONTRIBUTING.md) /
-Security: [SECURITY.md](SECURITY.md)
+Parity notes: [docs/parity.md](docs/parity.en.md) /
+Contributing: [CONTRIBUTING.en.md](CONTRIBUTING.en.md) /
+Security: [SECURITY.en.md](SECURITY.en.md)
 
 Note: the bot's user-facing messages are in Japanese.
 

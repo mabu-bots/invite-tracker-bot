@@ -1,14 +1,14 @@
-# Security Policy
+# セキュリティポリシー
 
-[English](SECURITY.md) | [日本語](SECURITY.ja.md)
+[English](SECURITY.en.md) | [日本語](SECURITY.md)
 
-## Reporting
+## 報告
 
-Please report vulnerabilities privately to the repository owner instead of
-opening a public issue. Do not include real bot tokens or personal data in a
-report.
+脆弱性は公開 Issue ではなく、リポジトリ所有者へ非公開で報告してください。
+報告に実際の Bot トークンや個人データを含めないでください。
 
-## Secrets
+## 秘密情報
 
-Never commit `.env`, bot tokens, or production `data/` contents. If a token
-leaks, reset it immediately in the Discord Developer Portal.
+`.env`、Bot トークン、本番の `data/` の中身をコミットしないでください。
+トークンが漏れた場合は、Discord Developer Portal ですぐにリセットして
+ください。
